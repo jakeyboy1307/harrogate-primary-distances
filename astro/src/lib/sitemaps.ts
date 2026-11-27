@@ -13,7 +13,7 @@ export interface Entry { path: string; lastmod?: string }
 export { dataDate };
 
 // top-level pages: every .astro file in src/pages, less the ones kept out of search
-const NOT_FOR_SEARCH = ['404', 'advertise'];
+const NOT_FOR_SEARCH = ['404'];
 const topLevel = Object.keys(import.meta.glob('../pages/*.astro'))
   .map((f) => f.slice('../pages/'.length, -'.astro'.length))
   .filter((p) => !NOT_FOR_SEARCH.includes(p) && !p.startsWith('['))   // [town].astro: the town pages, in their area's sitemap

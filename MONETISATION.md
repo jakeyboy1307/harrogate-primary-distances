@@ -26,11 +26,11 @@ Paying never changes what the checker tells a parent. No school moves up the res
 5. **Get ready for September**: a grid of partners on the My plan page.
 6. **Area page sponsor and directory**: a "supported by" line under the Harrogate or York area page heading, plus a "Local help for families" grid.
 
-Plus an **Advertise with us** page at /advertise/ (kept out of search) that explains the slots, the season and the rules, for sending to prospects.
+Plus an **Advertise with us** page at /advertise/ (in search and the sitemap since the prices were agreed on 26 November 2026) that explains the slots, the season and the rules, for sending to prospects.
 
-## Draft prices
+## Prices
 
-These are a starting point to test, not researched market rates. Set them properly once there are visitor numbers.
+Agreed on 26 November 2026, as shown on /advertise/. Review them once there are a few months of visitor numbers.
 
 | Slot | Price | Per area, fully sold |
 | --- | --- | --- |
