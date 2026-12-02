@@ -276,8 +276,12 @@ ask, plus Cloudflare's AI Crawl Control page.
   answers "Is there a website that shows my chances of getting a primary school place?"
 - `/llms.txt`, built from the same lists as the sitemap (`astro/src/pages/llms.txt.ts`).
 
-**Still to do (yours):** add the site to Bing Webmaster Tools (import from Search Console), and turn on Cloudflare
-Caching › Configuration › Crawler Hints. ChatGPT search leans on Bing's index. Then the news story in section 4:
+**Bing Webmaster Tools (done 2 December 2026):** imported from Search Console under the gmail Google account, which
+verified it automatically. The sitemap didn't come across with the import (Search Console holds it under the Domain
+property), so `https://yorkshireschoolchecker.co.uk/sitemap.xml` was submitted in Bing by hand. ChatGPT search leans
+on Bing's index.
+
+**Still to do (yours):** turn on Cloudflare Caching › Configuration › Crawler Hints. Then the news story in section 4:
 Harrogate Advertiser is already a source Google's AI uses for "hardest Harrogate schools".
 
 **Re-check in January:** the same questions through treg cost about $0.03 in all (ChatGPT $0.0028 each, AI Overview
