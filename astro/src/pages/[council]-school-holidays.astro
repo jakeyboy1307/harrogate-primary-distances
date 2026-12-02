@@ -26,9 +26,11 @@ const towns = townPages().filter((t) => t.council === h.council).sort((a, b) => 
 const places = [...new Set([...areas.map((a) => a.short), ...towns.filter((t) => t.kind === 'town').map((t) => t.name)])].filter((p) => p !== h.name);
 const someplaces = places.slice(0, 8);
 
-const h1 = `${h.name} school holidays and term dates ${first}${second ? ` and ${second}` : ''}`;
-const title = `${h.name} school holidays ${first}${second ? ` and ${second}` : ''}: term dates and half terms · Yorkshire School Checker`;
-const description = `${h.name} school term dates and holidays for ${now.label}${later ? ` and ${later.label}` : ''}: half terms, Christmas, Easter and summer, copied from the council’s own dates${someplaces.length ? ` for schools in ${listOf(someplaces.slice(0, 5))} and across ${h.name}` : ''}.`;
+// Titles lead with "term dates": in Serpstat's UK figures (2 December 2026) "<council> term dates" is searched far
+// more than "<council> school holidays" (Sheffield 1,600 a month, Leeds 1,000, East Riding 1,000, North Yorkshire 720).
+const h1 = `${h.name} term dates ${first}${second ? ` and ${second}` : ''}: school holidays and half terms`;
+const title = `${h.name} term dates ${first}${second ? ` and ${second}` : ''}: school holidays and half terms · Yorkshire School Checker`;
+const description = `${h.name} term dates and school holidays for ${now.label}${later ? ` and ${later.label}` : ''}: half terms, Christmas, Easter and summer, copied from the council’s own dates${someplaces.length ? ` for schools in ${listOf(someplaces.slice(0, 5))} and across ${h.name}` : ''}.`;
 const lede = `Every half term and holiday for council schools in ${h.name}${someplaces.length ? `, including ${listOf(someplaces)}` : ''}, copied from the council’s own dates and checked on ${checked}. Academies, free schools and voluntary aided schools can set their own, so check with your school.`;
 
 // the holidays as data for the "next holiday" line, which the browser works out from today's date
@@ -56,14 +58,14 @@ const faqSchema = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEn
 const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
   { '@type': 'ListItem', position: 1, name: 'School checker', item: new URL(url(''), Astro.site).href },
   { '@type': 'ListItem', position: 2, name: up.name, item: new URL(url(up.page), Astro.site).href },
-  { '@type': 'ListItem', position: 3, name: `${h.name} school holidays`, item: new URL(url(`${h.slug}/`), Astro.site).href },
+  { '@type': 'ListItem', position: 3, name: `${h.name} term dates`, item: new URL(url(`${h.slug}/`), Astro.site).href },
 ] };
 ---
 <Base title={title} description={description}>
   <script slot="head" is:inline type="application/ld+json" set:html={JSON.stringify([faqSchema, crumbs])} />
   <section class="how-hero wrap">
     <div>
-      <nav class="crumbs" aria-label="Breadcrumb"><a href={url('')}>School checker</a><span aria-hidden="true">›</span><a href={url(up.page)}>{up.name}</a><span aria-hidden="true">›</span><span aria-current="page">School holidays</span></nav>
+      <nav class="crumbs" aria-label="Breadcrumb"><a href={url('')}>School checker</a><span aria-hidden="true">›</span><a href={url(up.page)}>{up.name}</a><span aria-hidden="true">›</span><span aria-current="page">Term dates</span></nav>
       <h1>{h1}</h1>
       <p class="lede">{lede}</p>
       <p class="next-up" id="nextUp" hidden></p>

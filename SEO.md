@@ -26,8 +26,8 @@ traffic that ad buyers will pay for, before the site moves to ukschoolcatchment.
 | **"Best" and "Outstanding" lists** | "outstanding primary schools leeds", "best primary schools in yorkshire", "ripon primary schools ranking" | Next build |
 | **Uniform** | "harrogate school uniform shop", "knaresborough school uniform shop", "<school> uniform" | A sponsor sale, not a page: see MONETISATION.md |
 
-I couldn't get search volumes: the Ahrefs and Similarweb plugins need signing in (`/mcp`). Google's suggestions show
-which searches people make, not how many. Search Console will give real numbers from late November.
+I couldn't get search volumes on 12 November. **They're now in section 9** (Serpstat's UK figures, pulled through
+treg on 2 December). Search Console still gives the real numbers for our own pages.
 
 ### One technical problem to fix (on your Mac, not the site)
 
@@ -185,3 +185,65 @@ On 16 November the pages sitemap was resubmitted in Search Console and indexing 
   holidays are over. Each page's sitemap date is its "checked" date, so Google re-reads a page after a re-check.
 - **Watch for:** "school holidays: … add the next one" in the build log means a council is down to one year.
   Councils usually publish the next year between January and the summer.
+
+## 9. Search volumes: what's worth targeting (2 December 2026)
+
+Real UK monthly Google searches from Serpstat, pulled through treg: about 470 searches, $0.24. Difficulty is
+Serpstat's 0 to 100 score; under 15 is within reach for this site. The full list is
+`outreach/keywords-2026-12-02.csv`. Monthly figures are a year's average: school searches peak from September to
+January. **A figure of 1 means Serpstat doesn't track that wording, not that nobody searches it** ("harrogate grammar
+school" shows 1, "harrogate grammar" 6,600).
+
+### Worth targeting, in order
+
+1. **Term dates (about 6,000 a month, all easy).** Parents type "term dates", not "school holidays".
+
+   | Search | Monthly | Difficulty |
+   |---|---|---|
+   | sheffield term dates | 1,600 | 17 |
+   | leeds term dates | 1,000 | 13 |
+   | east riding term dates | 1,000 | 10 |
+   | north yorkshire term dates | 720 | 7 |
+   | york term dates | 590 | 15 |
+   | rotherham, hull, kirklees, wakefield term dates | 390, 260, 260, 210 | 3 to 11 |
+   | calderdale, doncaster, barnsley, bradford term dates | 170, 170, 140, 70 | 3 to 7 |
+   | harrogate schools holidays | 210 | 2 |
+
+   **Done 2 December:** the 15 council pages' titles, headings and breadcrumbs now lead with "<council> term dates".
+   The addresses stay `/<council>-school-holidays/`, so nothing needs redirecting.
+
+2. **"Primary schools in <place>"**: the area and town pages already target these. Keep titles in the same words.
+
+   | Search | Monthly | Difficulty |
+   |---|---|---|
+   | primary schools in leeds, in bradford | 720 each | 14, 9 |
+   | primary schools in sheffield, in hull | 590 each | 15, 11 |
+   | schools in harrogate | 590 | 15 |
+   | primary schools in york (4 wordings) | 480 each | 10 |
+   | primary schools in wakefield, in barnsley | 390 each | 7, 6 |
+   | harrogate primary schools | 320 | 10 |
+   | primary schools in rotherham, in doncaster | 320, 260 | 5 |
+   | primary schools in horsforth, pudsey, roundhay (Leeds) | 210, 170, 140 | 4 to 7 |
+   | primary schools in wetherby, ripon, skipton | 110, 110, 90 | 3 to 5 |
+
+3. **School names**: the school pages are the long tail. Grange Farm Primary Leeds 2,900, Hallam Primary Sheffield
+   2,900, Greystones Sheffield 1,900, Whitecote, Bankside and Harehills (Leeds) 1,600 each, Meadowfield Leeds 1,300,
+   Westfield Primary York 1,000. Mostly difficulty under 10. School page titles should keep the school's name first.
+
+4. **Harrogate Grammar: 6,600 a month at difficulty 9**, the biggest local search found. Also "high schools in
+   harrogate" 260, "harrogate secondary schools" 170, "harrogate grammar catchment area" 90. This is the case for
+   bringing secondary schools (section 3, item 5) forward.
+
+5. **Applying and offer day** (seasonal): "when to apply for primary schools" 1,000, "how do i apply for primary
+   schools" 720 (difficulty 1), "how to apply for primary schools" 720 (9), "national offer day" 480 (4). For the
+   "Apply for a Reception place" and "Offer day 2027" pages.
+
+### Lower priority
+
+- **National catchment searches**: "catchment area for schools" and its wordings 6,600, "check catchment area for
+  schools" 1,900, "what schools are in my catchment area" 720, "catchment area checker" 590. Difficulty around 30
+  and UK-wide: aim the home page at them now, and the UK site later.
+- **"Best" and "outstanding" lists** are smaller than expected: best primary schools in Leeds 110, good primary
+  schools in Leeds 140, best in Sheffield 110, York 70, Harrogate 30.
+- **Not worth chasing**: "primary schools near me" (90,500) and "ofsted reports" (49,500) are national, and big
+  sites and Google Maps own them.
