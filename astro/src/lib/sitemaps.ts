@@ -19,14 +19,19 @@ const topLevel = Object.keys(import.meta.glob('../pages/*.astro'))
   .filter((p) => !NOT_FOR_SEARCH.includes(p) && !p.startsWith('['))   // [town].astro: the town pages, in their area's sitemap
   .map((p) => (p === 'index' ? '' : `${p}/`));
 
-export const SITEMAPS = ['pages', ...(Object.keys(AREA_INFO) as Area[])];
+// The last day [council]-school-holidays.astro changed in a way Google should see (titles, headings, wording).
+// Bump it when you change that page, so every council's sitemap date moves and Google re-reads them.
+const HOLIDAY_PAGE_CHANGED = '2026-12-02';   // titles now lead with "<council> term dates"
+
+export const SITEMAPS =['pages', ...(Object.keys(AREA_INFO) as Area[])];
 
 export function sitemapEntries(name: string): Entry[] {
   if (name === 'pages') {
     const areaPages = new Set(Object.values(AREA_INFO).map((a) => a.page));
     // plus the school holiday pages ([council]-school-holidays.astro), one per council, dated the day their dates
-    // were last checked against the council's own page
-    return [...topLevel.filter((p) => !areaPages.has(p)).map((path): Entry => ({ path })), ...HOLIDAYS.map((h) => ({ path: holidayPage(h), lastmod: h.checked }))]
+    // were last checked against the council's own page, or the day the page itself last changed if that's later
+    const holidayLastmod = (checked: string) => (checked > HOLIDAY_PAGE_CHANGED ? checked : HOLIDAY_PAGE_CHANGED);
+    return [...topLevel.filter((p) => !areaPages.has(p)).map((path): Entry => ({ path })), ...HOLIDAYS.map((h) => ({ path: holidayPage(h), lastmod: holidayLastmod(h.checked) }))]
       .sort((a, b) => a.path.localeCompare(b.path));
   }
   const area = AREA_INFO[name as Area];

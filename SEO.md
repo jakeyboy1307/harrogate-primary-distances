@@ -183,6 +183,8 @@ On 16 November the pages sitemap was resubmitted in Search Console and indexing 
   committing. It runs while the Claude app is open, or the next time it's opened.
 - **By itself:** a school year disappears from the pages, and from the town and area answers, once its summer
   holidays are over. Each page's sitemap date is its "checked" date, so Google re-reads a page after a re-check.
+- **When the page itself changes** (titles, headings, wording), bump `HOLIDAY_PAGE_CHANGED` in
+  `astro/src/lib/sitemaps.ts`: the sitemap then shows the later of that and each council's "checked" date.
 - **Watch for:** "school holidays: … add the next one" in the build log means a council is down to one year.
   Councils usually publish the next year between January and the summer.
 
