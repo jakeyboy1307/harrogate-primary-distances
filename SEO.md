@@ -249,3 +249,37 @@ school" shows 1, "harrogate grammar" 6,600).
   schools in Leeds 140, best in Sheffield 110, York 70, Harrogate 30.
 - **Not worth chasing**: "primary schools near me" (90,500) and "ofsted reports" (49,500) are national, and big
   sites and Google Maps own them.
+
+## 10. AI search: where we stand (2 December 2026)
+
+Checked through treg: 8 live ChatGPT answers (asked from the UK) and 5 Google AI Overviews, for the questions parents
+ask, plus Cloudflare's AI Crawl Control page.
+
+| Where | Questions | Cited us | Cited instead |
+|---|---|---|---|
+| Google AI Overviews | 5 | **1** ("how to check primary school catchment area North Yorkshire", beside both councils) | the councils, harrogateadvertiser.co.uk, schoolcatchmentchecker.co.uk, schoolatlas.co.uk, catchmentarea.co.uk |
+| ChatGPT | 8 | **0** | the councils, schoolscores.co.uk, schoolsignal.co.uk, schoolfacts.uk, ukpropertyinsight.co.uk |
+
+- **"Which Harrogate primary schools are hardest to get into?"** ChatGPT built its answer from schoolscores and
+  schoolsignal tables, with 2025 figures (Coppice Valley "0.68 miles"). We have 2026 (everyone in catchment plus
+  others within 1.22 miles).
+- **"Is there a website where I put in my postcode and see my chances?"** ChatGPT named only the councils' catchment
+  maps. That is exactly what the checker does.
+- **Term dates and deadlines:** both cite only the councils. Don't expect AI citations there.
+- **Crawlers are fine:** AI Crawl Control (Cloudflare) shows every AI crawler allowed. Last 7 days: Bingbot 229
+  requests, ChatGPT-User 55, Claude 43, Perplexity 40. Worth a look: 183 unsuccessful requests, up from almost none.
+
+**Done 2 December:**
+- Every area, town and council page opens its "hardest to get into" section with a plain, dated answer
+  (`astro/src/lib/answers.ts`), and the heading carries the year.
+- The home page says what the site is in its opening line, the WebSite schema has a description, and a new first FAQ
+  answers "Is there a website that shows my chances of getting a primary school place?"
+- `/llms.txt`, built from the same lists as the sitemap (`astro/src/pages/llms.txt.ts`).
+
+**Still to do (yours):** add the site to Bing Webmaster Tools (import from Search Console), and turn on Cloudflare
+Caching › Configuration › Crawler Hints. ChatGPT search leans on Bing's index. Then the news story in section 4:
+Harrogate Advertiser is already a source Google's AI uses for "hardest Harrogate schools".
+
+**Re-check in January:** the same questions through treg cost about $0.03 in all (ChatGPT $0.0028 each, AI Overview
+$0.0015 each). Call slow ChatGPT checks with the CLI (`treg --json call cloro.ai-search.chatgpt.scrape`), not MCP:
+MCP calls timed out and their answers expired before they could be read.

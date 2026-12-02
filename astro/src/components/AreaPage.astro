@@ -10,6 +10,7 @@ import { firstsOk, MI } from '../lib/engine';
 import { hubOf } from '../lib/hubs';
 import { AREA_INFO } from '../lib/specs';
 import { townsOf } from '../lib/towns';
+import { hardestAnswer, hardestYear } from '../lib/answers';
 interface Props {
   title: string; description: string; h1: string; lede: string; area: string; areaKey: Area;
   schools: AreaSchool[];
@@ -22,6 +23,7 @@ const { title, description, h1, lede, area, areaKey, schools, groups, faqs, here
 const towns = townsOf(areaKey).filter((t) => t.page !== here?.page);
 
 const hard = hardest(schools);
+const hardYear = hardestYear(hard);
 const open = openToAll(schools);
 const openNow = openLatest(schools);
 // when no school is hard to get into: whether every school that was full still took children from over two miles away
@@ -68,7 +70,8 @@ const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', it
   </section>
 
   <section class="how-sec sec-pale wrap">
-    <h2>The hardest {area} primary schools to get into</h2>
+    <h2>The hardest {area} primary schools to get into{hardYear ? ` in ${hardYear}` : ''}</h2>
+    {hard.length > 0 && <p class="intro"><strong>{hardestAnswer(hard, area)}</strong></p>}
     {hard.length ? <p class="intro">Based on the latest year each council published: who got a place when there were more applicants than places. Use the checker to see whether you’d have got in from your address.</p>
       : <p class="intro">None stands out. In the latest year each school published, {openNow.length} of {schools.length} took {firstsOnly ? 'everyone who put them first' : 'everyone who applied'}{farOnly && openNow.length < schools.length ? ', and at the rest the last place went to a child more than two miles away' : ''}. Use the checker to see your own chances from your address.</p>}
     {hard.length > 0 && <div class="tbl-wrap"><table class="tbl area-tbl">

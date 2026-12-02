@@ -5,6 +5,7 @@
 import Base from '../layouts/Base.astro';
 import { url } from '../lib/url';
 import { hardest, loadArea, openLatest, openToAll, outstanding } from '../lib/areas';
+import { hardestAnswer, hardestYear } from '../lib/answers';
 import { COUNCILS, mapTipHtml, placesGo } from '../lib/engine';
 import { areasOf, HUBS } from '../lib/hubs';
 import { pageOf, shortOf } from '../lib/schoolpages';
@@ -87,7 +88,8 @@ const catchLine = c.noCatch ? `${c.noCatch}.`
   </section>
 
   {hard.length > 0 && <section class="how-sec sec-pale wrap">
-    <h2>The hardest {name} primary schools to get into</h2>
+    <h2>The hardest {name} primary schools to get into{hardestYear(hard) ? ` in ${hardestYear(hard)}` : ''}</h2>
+    <p class="intro"><strong>{hardestAnswer(hard, name)}</strong></p>
     <p class="intro">Based on the latest year each school’s figures were published: who got a place when there were more applicants than places. Use the checker to see whether you’d have got in from your address.</p>
     <div class="tbl-wrap"><table class="tbl area-tbl">
       <thead><tr><th>School</th><th>Area</th><th>Who got a place</th></tr></thead>

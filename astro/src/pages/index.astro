@@ -11,11 +11,15 @@ const keys = [
   ['out', 'Unlikely', 'You’d have missed out every year.'],
   ['na', 'No data', 'The council didn’t publish figures. Ask the school.'],
 ];
-// tells search engines the site's name, shown above the link in results
-const siteSchema = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Yorkshire School Checker', url: new URL(import.meta.env.BASE_URL, Astro.site).href };
+// tells search engines the site's name, shown above the link in results, and what it does, for AI search tools
+const siteSchema = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Yorkshire School Checker', url: new URL(import.meta.env.BASE_URL, Astro.site).href,
+  description: `A free school catchment checker for primary schools in ${COVERED}: put in a postcode to see your catchment school and your chances of a Reception place at every primary school nearby, from the councils’ own admissions figures.` };
 const ny = COUNCILS['North Yorkshire'], cyc = COUNCILS.York;
-// the questions behind the searches parents make before they use the checker
+// the questions behind the searches parents make before they use the checker. The first is what parents ask AI
+// tools, which on 2 December 2026 answered it with the councils' catchment maps and named no checker (SEO.md section 10).
 const about: [string, string][] = [
+  ['Is there a website that shows my chances of getting a primary school place?',
+    `Yes. The Yorkshire School Checker is free and covers every primary school in ${COVERED}. Put your postcode in above and it shows your catchment school, then, for every primary school nearby, who got a place in up to four recent years and whether you’d have got in from your address. The figures come from the councils and the Department for Education: how far the last place went, or how many children from inside and outside the catchment got in. There’s nothing to sign up for.`],
   ['What is my catchment school?',
     `Your catchment school is the school whose catchment area your home is in. Children who live in a school’s catchment come near the front of the queue for its Reception places. Put your postcode in above and the checker tells you your catchment school, or that you’re not in one, then shows your chances at every primary school nearby.`],
   ['What is my school catchment area?',
@@ -34,7 +38,7 @@ const aboutSchema = { '@context': 'https://schema.org', '@type': 'FAQPage', main
   <section class="onboard wrap" id="onboard">
     <div>
       <h1>First things first, where do you live?</h1>
-      <p class="lede">Pop in your postcode and we’ll find your catchment school, show every primary school you could apply for, and how likely you’d be to get a place.</p>
+      <p class="lede">The Yorkshire School Checker is a free school catchment checker. Pop in your postcode and we’ll find your catchment school, show every primary school you could apply for, and how likely you’d be to get a Reception place, from the councils’ own admissions figures.</p>
       <form class="pc-form" id="pcForm" novalidate>
         <label class="label" for="pc">Your postcode</label>
         <div class="pc-row">
