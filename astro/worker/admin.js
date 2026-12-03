@@ -11,11 +11,13 @@
 //   GET    /api/admin/spots              how full each ad spot is, per area
 //   GET    /api/admin/stats?days=N       visitor and ad counts for the dashboard
 //   GET    /api/admin/school-opens?days=N  how often each school's details were opened
+//   GET    /api/admin/reports, DELETE /api/admin/reports/:id   parents who asked for a report (worker/reports.js)
 //   GET/POST /api/admin/networks         the owner's own connections, not counted (worker/networks.js)
 // An ad can only be live if it fits its spot: SPOTS[placement].limit ads at once per area (or per school),
 // counting only live ads whose dates overlap.
 import { AREAS, LIMITS, SPOTS } from '../src/lib/specs.ts';
 import { networksApi } from './networks.js';
+import { reportsAdmin } from './reports.js';
 
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(new Date());
 const parse = (v) => { try { const a = JSON.parse(v ?? 'null'); return Array.isArray(a) ? a : null; } catch { return null; } };
@@ -317,6 +319,7 @@ export async function adminApi(request, env, pathname) {
     if (section === 'advertisers') return { body: await advertisers(request, env, parts) };
     if (section === 'enquiries') return { body: await enquiries(request, env, parts) };
     if (section === 'spots' && request.method === 'GET') return { body: await spots(env) };
+    if (section === 'reports') return await reportsAdmin(request, env, parts);
     if (section === 'networks' && !parts.length) return await networksApi(request, env);
     if (section === 'stats' && request.method === 'GET') return { body: await stats(env, new URL(request.url)) };
     if (section === 'school-opens' && request.method === 'GET') {

@@ -328,6 +328,7 @@ const aboutSchema = { '@context': 'https://schema.org', '@type': 'FAQPage', main
   import { adAreasOf, adCard, areaOf, loadSponsors, sponsorsFor } from '../lib/sponsors';
   import { COVERED } from '../lib/specs';
   import { track } from '../lib/track';
+  import { url } from '../lib/url';
   import type { SchoolMap } from '../lib/map';
 
   // The form works straight away; a search waits for the school data, so an early click can't reload the page
@@ -422,6 +423,9 @@ const aboutSchema = { '@context': 'https://schema.org', '@type': 'FAQPage', main
 
   // ---------- rendering ----------
   const NAMES: Record<V, string> = { in: 'Safe bet', all: 'Open to all', edge: 'It’s close', out: 'Unlikely', na: 'No data' };
+  // the free strategy report (worker/reports.js): offered under the list once it's switched on
+  let reportsOn = false;
+  fetch('/api/report/status').then((r) => r.json()).then((s) => { reportsOn = !!s.on; if (reportsOn && getList().length) render(); }).catch(() => {});
   function render() {
     const m = mode();
     $('#resTitle').textContent = near.length ? `${plural(near.length, 'school')} you could apply for` : 'No schools in range';
@@ -455,7 +459,9 @@ const aboutSchema = { '@context': 'https://schema.org', '@type': 'FAQPage', main
     const safe = listed.some((s) => s.result && (s.result.v === 'in' || s.result.v === 'all'));
     $('#plFoot').innerHTML = !n ? `<p class="plist-note">Add schools from the list to rank them. You can name up to ${NUM[listMax()]} on the council’s form.</p>`
       : `<div class="check">${safe ? ICON.tick : ICON.warn}<span>${safe ? 'You have a safe bet in your list. Good move.' : 'No safe bet yet. Adding one means you’re not relying on a close call.'}</span></div>
-         <p class="plist-note">Saved on this device. On a keyboard, select a school’s handle and use the up and down keys to move it.</p>`;
+         <p class="plist-note">Saved on this device. On a keyboard, select a school’s handle and use the up and down keys to move it.</p>`
+      + (reportsOn ? `<a class="report-teaser" href="${url('plan/')}#report"><span class="report-tag">Free</span><b>Get your full strategy report</b>
+         <span>Every school’s phone, email and Ofsted report, how popular each one is, your dates and a visit checklist, as a PDF to keep. Just your email address.</span></a>` : '');
     if (mapShown()) drawMap();
     refreshPanel();
   }

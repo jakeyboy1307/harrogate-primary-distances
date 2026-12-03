@@ -16,11 +16,20 @@
   // the admin database: advertisers, ads and enquiries (tables in migrations/)
   "d1_databases": [{ "binding": "DB", "database_name": "ysc-admin", "database_id": "99cede6d-318f-452c-a0b6-805e00109d3b" }],
   // emails enquiries to one fixed, verified address (Email Service > Email Routing > Destination Addresses)
+  // (the parents' strategy reports go through Resend instead: see REPORTS_FROM below and worker/reports.js)
   "send_email": [{ "name": "ENQUIRY", "destination_address": "jake.adams1307@gmail.com" }],
+  // the TrueType fonts the report PDF is drawn in (worker/pdf.js), bundled as bytes
+  "rules": [{ "type": "Data", "globs": ["**/*.ttf"], "fallthrough": true }],
+  // once a day at 9am UTC: the reminders before forms close and on offer day, and deleting parents' details after appeals
+  "triggers": { "crons": ["0 9 * * *"] },
+  // REPORTS_ON: "yes" shows the strategy report form on /plan/ and lets reports and reminders go out.
+  // REPORTS_FROM: who the reports come from, an address on the domain verified in Resend (resend.com > Domains).
+  // The Resend key itself is a secret, RESEND_API_KEY (Workers & Pages > this Worker > Settings > Variables and
+  // Secrets), never in this file; without it reports still download from the page but aren't emailed.
   // ADMIN_EMAILS: who may use /admin, after signing in with Cloudflare Access (see worker/auth.js).
   // ACCESS_*: the Zero Trust team and the "School Checker admin" Access application's Audience (AUD) Tag,
   // used to check the signed login token (Zero Trust > Access controls > Applications > Additional settings).
-  "vars": { "ENVIRONMENT": "production", "ADMIN_EMAILS": "jake.adams1307@gmail.com", "ACCESS_TEAM_DOMAIN": "https://mute-meadow-7209.cloudflareaccess.com", "ACCESS_AUD": "69371ae8437b5636cd859063490a7c352b88b417af07c1a3a044ba9dc30bfef1" },
+  "vars": { "ENVIRONMENT": "production", "REPORTS_ON": "yes", "REPORTS_FROM": "Yorkshire School Checker <reports@mail.yorkshireschoolchecker.co.uk>", "ADMIN_EMAILS": "jake.adams1307@gmail.com", "ACCESS_TEAM_DOMAIN": "https://mute-meadow-7209.cloudflareaccess.com", "ACCESS_AUD": "69371ae8437b5636cd859063490a7c352b88b417af07c1a3a044ba9dc30bfef1" },
   // only for `wrangler dev`: pretend Access signed this email in, so the admin can be tested locally
   "access": { "dev": { "aud": "local-dev", "identity": { "email": "jake.adams1307@gmail.com" } } },
   // branch builds publish a preview link with "npx wrangler preview" (Preview settings in Cloudflare).

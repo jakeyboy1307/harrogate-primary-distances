@@ -13,6 +13,7 @@ const tiles = [
   ['page', 'Page views'],
   ['search', 'Postcode searches'],
   ['panel', 'Schools opened'],
+  ['report', 'Strategy reports'],
   ['ad_view', 'Ad views'],
   ['ad_click', 'Ad clicks'],
   ['ctr', 'Ad click rate'],
@@ -146,7 +147,7 @@ const tiles = [
     fromEl.value = s.from; toEl.value = s.to;
     const t = s.total;
     const vals: Record<string, string> = {
-      page: num(t.page ?? 0), search: num(t.search ?? 0), panel: num(t.panel ?? 0),
+      page: num(t.page ?? 0), search: num(t.search ?? 0), panel: num(t.panel ?? 0), report: num(t.report ?? 0),
       ad_view: num(t.ad_view ?? 0), ad_click: num(t.ad_click ?? 0), ctr: rate(t.ad_click ?? 0, t.ad_view ?? 0),
     };
     document.querySelectorAll<HTMLElement>('[data-total]').forEach((el) => (el.textContent = vals[el.dataset.total!]));

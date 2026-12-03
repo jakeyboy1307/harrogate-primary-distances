@@ -5,3 +5,6 @@ public/data/
 
 # local-only Worker settings for wrangler dev
 .dev.vars
+
+# wrangler dev's local database and cache
+.wrangler/

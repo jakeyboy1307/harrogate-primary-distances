@@ -32,6 +32,28 @@ import { COVERED } from '../lib/specs';
     </section>
     <div>
       <div class="plan-check" id="planCheck"></div>
+      <section class="report-card" id="report" hidden aria-labelledby="reportTitle">
+        <form id="reportForm" novalidate>
+          <span class="report-tag">Free</span>
+          <h2 id="reportTitle">Get your full strategy report</h2>
+          <p class="report-intro">This page is the short version. Your full report is a PDF to download and keep, and it adds:</p>
+          <ul class="report-list">
+            <li>Every school’s phone number, email, website and Ofsted report</li>
+            <li>How popular each one is: families who applied against places</li>
+            <li>Your distance against the furthest place offered</li>
+            <li>Your dates to 15 January, and where to apply</li>
+            <li>A checklist of questions to take on school visits</li>
+          </ul>
+          <p class="report-free">It’s free. All we need is your email address.</p>
+          <label class="fb-field">Your email<input type="email" name="email" autocomplete="email" required /></label>
+          <label class="report-tick"><input type="checkbox" name="agree" required /> <span>I agree to the <a href="/privacy/#reports" target="_blank">privacy policy</a></span></label>
+          <label class="report-tick"><input type="checkbox" name="reminders" /> <span>Remind me a week before forms close, and on offer day</span></label>
+          <label class="fb-hp" aria-hidden="true">Website<input type="text" name="website" tabindex="-1" autocomplete="off" /></label>
+          <button class="btn btn-primary" id="reportBtn" type="submit">Get my free report</button>
+          <p class="fb-status" id="reportStatus" role="status" aria-live="polite"></p>
+        </form>
+        <div class="report-done" id="reportDone" hidden></div>
+      </section>
       <div class="pool" id="pool"></div>
     </div>
   </section>
@@ -144,6 +166,57 @@ import { COVERED } from '../lib/specs';
   render();
   // ads arrive separately; draw them in once they do
   loadSponsors().then(render);
+  // ---------- the strategy report (worker/reports.js) ----------
+  // Shown once the server says reports are switched on, there's a saved search and a list. Only the schools,
+  // distances and catchments are sent: the server writes the report from its own copy of the school data.
+  let distancesReady = !saved, reportsOn = false;
+  const reportBox = $('#report'), reportBtn = $<HTMLButtonElement>('#reportBtn'), reportStatus = $('#reportStatus');
+  function reportReady() {
+    reportBox.hidden = !reportsOn || !saved || !getList().length;
+    reportBtn.disabled = !distancesReady;
+    reportBtn.textContent = distancesReady ? 'Get my free report' : 'Working out distances…';
+  }
+  fetch('/api/report/status').then((r) => r.json()).then((s) => { reportsOn = !!s.on; reportReady(); }).catch(() => {});
+  onListChange(reportReady);
+
+  $('#reportForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target as HTMLFormElement, email = (f.elements.namedItem('email') as HTMLInputElement).value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { reportStatus.textContent = 'Check your email address.'; return; }
+    const agree = (f.elements.namedItem('agree') as HTMLInputElement).checked;
+    if (!agree) { reportStatus.textContent = 'Tick the box to agree to the privacy policy.'; return; }
+    const listed = getList().map((d) => byUrn.get(d)).filter(Boolean) as School[];
+    // safe bets near you that aren't on the list: the report suggests up to three as back-ups
+    const alts = near.filter((s) => !getList().includes(s.urn) && (s.result?.v === 'in' || s.result?.v === 'all'))
+      .sort((a, b) => (a.used ?? a.straight ?? 0) - (b.used ?? b.straight ?? 0)).slice(0, 3);
+    const one = (s: School, rank: number) => ({ urn: s.urn, council: s.council, rank, straight: s.straight ?? null, walk: s.walk ?? null, walkErr: !!s.walkErr, inC: s.inC });
+    const place = saved!.place;
+    reportBtn.disabled = true; reportBtn.textContent = 'Making your report…'; reportStatus.textContent = '';
+    try {
+      const r = await fetch('/api/report', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email, agree, reminders: (f.elements.namedItem('reminders') as HTMLInputElement).checked,
+          website: (f.elements.namedItem('website') as HTMLInputElement).value,
+          mode: mode(), district: place.district, area: place.isPostcode ? place.label.split(' ')[0] : null,
+          schools: [...listed.map((s, i) => one(s, i + 1)), ...alts.map((s) => one(s, 0))],
+        }),
+      });
+      const res = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(res.error ?? 'Something went wrong. Please try again.');
+      // the PDF downloads straight away; the email is a copy to keep
+      const href = res.token ? `/api/report/${res.token}.pdf` : null;
+      $('#reportDone').innerHTML = `<h2>Your report is downloading</h2><p>${res.emailed
+        ? `We’ve also emailed a copy to <b>${esc(email)}</b>. If it isn’t there in a few minutes, check your spam folder.`
+        : 'Keep it somewhere safe: it has every school’s details and your dates.'}</p>${href ? `<a class="btn btn-dark" href="${href}" download>Download it again</a>` : ''}`;
+      f.hidden = true; $('#reportDone').hidden = false;
+      if (href) { const a = document.createElement('a'); a.href = href; a.download = 'school-strategy-report.pdf'; document.body.append(a); a.click(); a.remove(); }
+    } catch (err) {
+      reportStatus.textContent = (err as Error).message.startsWith('Failed') ? 'We couldn’t reach the server. Check your connection and try again.' : (err as Error).message;
+      reportReady();
+    }
+  });
+
   if (saved) {
     $('#planLede').textContent = `Here’s your plan for a Reception place in September 2027, with your schools for ${saved.place.label === 'your location' ? 'your location' : saved.place.label} and the dates that matter.`;
     const shapes = await loadCatchments(saved.place.ll, saved.radius).then(() => true, () => false);
@@ -153,5 +226,8 @@ import { COVERED } from '../lib/specs';
     scoreAll(scored(), mode()); render();
     await addWalking(saved.place, scored());
     scoreAll(scored(), mode()); render();
+    distancesReady = true;
+    reportReady();
   }
+
 </script>

@@ -4,11 +4,13 @@
 //                       Cloudflare Email Service (the ENQUIRY binding). Under `wrangler dev` nothing is sent.
 //   POST /api/message   the "Send us a message" form (src/components/Feedback.astro): emailed the same way, with
 //                       Reply-To set to the sender, so a reply goes straight back to them. Not saved anywhere.
+//   /api/report*        the school strategy report for parents, and its emails (worker/reports.js)
 //   /admin, /api/admin/* only for a signed-in admin (worker/auth.js); everyone else gets "not allowed".
 // The live site and previews use separate databases (see wrangler.jsonc), so preview data never shows live.
 
 import { adminApi } from './admin.js';
 import { network, ownNetworks } from './networks.js';
+import { reportsApi, reportsCron } from './reports.js';
 import { adminEmail } from './auth.js';
 import { AREAS } from '../src/lib/specs.ts';
 
@@ -188,6 +190,7 @@ export default {
       if (pathname === '/api/sponsors' && request.method === 'GET') return await sponsors(env);
       if (pathname === '/api/enquiry') return await enquiry(request, env);
       if (pathname === '/api/message') return await message(request, env);
+      if (pathname === '/api/report' || pathname.startsWith('/api/report/')) return await reportsApi(request, env, pathname);
       if (pathname === '/api/hit') return await hit(request, env);
     } catch (e) {
       console.error(pathname, e);
@@ -195,5 +198,9 @@ export default {
     }
     if (pathname.startsWith('/api/')) return json({ error: 'not found' }, 404);
     return env.ASSETS.fetch(request);
+  },
+  // once a day (triggers in wrangler.jsonc): the parents' reminders, and deleting their details after appeals
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(reportsCron(env).catch((e) => console.error('reports cron', e)));
   },
 };
