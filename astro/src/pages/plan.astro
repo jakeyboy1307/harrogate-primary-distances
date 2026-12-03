@@ -7,7 +7,7 @@ import { COVERED } from '../lib/specs';
 <Base title="Reception key dates and your school list · Yorkshire School Checker" description={`Your plan for a Reception place in ${COVERED}: the key dates and your schools in order.`} active="plan">
   <section class="plan-hero wrap">
     <div>
-      <h1>Finding a school, one step at a time.</h1>
+      <h1>Your plan</h1>
       <p class="lede" id="planLede">Here’s your plan for a Reception place in September 2027, with your schools and the dates that matter.</p>
     </div>
     <div class="sticky-note" id="countdown"><b id="cdNum"></b><span id="cdText"></span></div>
@@ -21,7 +21,7 @@ import { COVERED } from '../lib/specs';
   <section class="board wrap">
     <section class="plist" aria-labelledby="plTitle">
       <div class="plist-head">
-        <div class="plist-title"><h2 id="plTitle">Your five, in order</h2><span class="plist-count" id="plCount"></span></div>
+        <div class="plist-title"><h2 id="plTitle">Your schools, in order</h2><span class="plist-count" id="plCount"></span></div>
         <p class="muted" style="font-size:17px;line-height:1.55;max-width:620px">Drag to reorder. Every choice is looked at equally, and you’re offered the highest one that has room, so your favourite goes at the top.</p>
       </div>
       <ol class="slots" id="slots"></ol>
@@ -79,7 +79,6 @@ import { COVERED } from '../lib/specs';
   import { adAreasOf, adCard, loadSponsors, sponsorsFor } from '../lib/sponsors';
 
   const saved = getSearch();
-  $('#plTitle').textContent = `Your ${NUM[listMax()]}, in order`;   // the council's form: five, or three in the East Riding
   const cn = council(saved?.place.district);   // the council you apply to, from your postcode
   const mode = (): Mode => saved?.mode ?? 'trend';
   let near: School[] = [];
