@@ -1,0 +1,183 @@
+---
+// Every council's term dates on one page: a card per council with its next holiday, then each year's half terms and
+// holidays side by side, with any date that differs from most councils marked. Built from lib/holidays.ts, the same
+// dates as the [council]-school-holidays pages, which hold the detail. Linked from the home page and the footer.
+import Base from '../layouts/Base.astro';
+import Faqs from '../components/Faqs.astro';
+import { url } from '../lib/url';
+import { HOLIDAYS, christmas, dateOnly, day, easter, holidayPage, live, range, summerFrom, summerTo, type Holidays, type Year } from '../lib/holidays';
+
+type Span = [string, string];
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const dm = (s: string) => `${+s.slice(8, 10)} ${MON[+s.slice(5, 7) - 1]}`;
+// "26 to 30 Oct", "21 Dec to 1 Jan": short enough for a table cell
+const cell = ([a, b]: Span) => (a.slice(0, 7) === b.slice(0, 7) ? `${+a.slice(8, 10)} to ${dm(b)}` : `${dm(a)} to ${dm(b)}`);
+
+const all = HOLIDAYS.map(live).sort((a, b) => a.name.localeCompare(b.name));
+const latestCheck = all.map((h) => h.checked).sort().at(-1)!;
+
+// the years every council still has, for the comparison tables ("2026 to 2027", "2027 to 2028")
+const labels = [...new Set(all.flatMap((h) => h.years.map((y) => y.label)))].sort()
+  .filter((l) => all.every((h) => h.years.some((y) => y.label === l)));
+const yearLabel = (l: string) => l.replace(' to ', '-').replace(/-20(\d\d)$/, '-$1');   // "2026-27"
+
+const COLS: [string, (h: Holidays, y: Year, i: number) => string][] = [
+  ['October half term', (_h, y) => cell(y.oct)],
+  ['Christmas', (_h, y) => cell(christmas(y))],
+  ['February half term', (_h, y) => cell(y.feb)],
+  ['Easter', (_h, y) => cell(easter(y))],
+  ['May half term', (_h, y) => cell(y.may)],
+  ['Summer holidays', (h, y, i) => `${dm(summerFrom(y))} to ${dm(summerTo(h, i))}`],
+];
+// each year's table: a row per council, and for each column the date most councils share, so the odd ones out show
+const tables = labels.map((label) => {
+  const rows = all.map((h) => {
+    const i = h.years.findIndex((y) => y.label === label);
+    return { h, cells: COLS.map(([, f]) => f(h, h.years[i], i)) };
+  });
+  const common = COLS.map((_, c) => {
+    const n = new Map<string, number>();
+    rows.forEach((r) => n.set(r.cells[c], (n.get(r.cells[c]) ?? 0) + 1));
+    return [...n].sort((a, b) => b[1] - a[1])[0][0];
+  });
+  return { label, rows, common };
+});
+
+// every holiday for each council, for the "next holiday" on its card (worked out again in the browser from today)
+const breaksOf = (h: Holidays) => h.years.flatMap((yr, i) => [
+  ['October half term', yr.oct], ['Christmas holidays', christmas(yr)], ['February half term', yr.feb],
+  ['Easter holidays', easter(yr)], ['May half term', yr.may], ['Summer holidays', [summerFrom(yr), summerTo(h, i)]],
+] as [string, Span][]).map(([what, span]) => ({ what, a: span[0], b: span[1], text: range(span) }));
+const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(new Date());
+const cards = all.map((h) => {
+  const breaks = breaksOf(h);
+  const now = breaks.find((x) => x.a <= today && today <= x.b), next = breaks.find((x) => x.a > today);
+  const shown = now ?? next;
+  return { h, breaks, label: now ? 'Now' : 'Next', shown, summer: summerFrom(h.years[0]) };
+});
+
+// how many councils share the most common dates in the first year, for the lede and the answers
+const first = tables[0];
+const sameAll = first.rows.filter((r) => r.cells.every((c, i) => c === first.common[i])).length;
+
+const faqs: [string, string][] = [
+  ['Do all Yorkshire councils have the same term dates?',
+    `No, but most are close. In ${first.label}, ${sameAll} of the ${all.length} councils here share every half term and holiday in the table above, and the rest differ by a few days. The highlighted dates are the ones that differ from most councils.`],
+  ['Do academies follow the council’s term dates?',
+    'Not always. Each council sets dates for the schools it runs. Academies, free schools and voluntary aided (church) schools can set their own, so check your school’s website before you book a holiday.'],
+  ['Where do these dates come from?',
+    `Each council’s own page or calendar, copied and checked by hand. The council’s page on this site links its source and says the day it was checked. The latest check was ${dateOnly(latestCheck)}.`],
+  ['What are INSET days?',
+    'Training days, when teachers are in school but pupils aren’t. Every school has five a year and picks most of them itself, so they aren’t in the table. Your school will tell you the dates.'],
+];
+const faqSchema = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqs.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) };
+const years = labels.map(yearLabel);
+---
+<Base title={`Yorkshire school term dates ${years.join(' and ')}: every council’s half terms · Yorkshire School Checker`}
+  description={`School term dates and holidays for ${years.join(' and ')} across ${all.length} Yorkshire councils, side by side: every half term, Christmas, Easter and summer, copied from the councils’ own dates.`}>
+  <script slot="head" is:inline type="application/ld+json" set:html={JSON.stringify(faqSchema)} />
+
+  <section class="how-hero wrap td-hero">
+    <div>
+      <nav class="crumbs" aria-label="Breadcrumb"><a href={url('')}>School checker</a><span aria-hidden="true">›</span><span aria-current="page">Term dates</span></nav>
+      <h1>Yorkshire school term dates {years.map((y, i) => <>{i > 0 && ' and '}<span class="nb">{y}</span></>)}</h1>
+      <p class="lede">Every council’s half terms and holidays, side by side. Pick yours for the full dates, bank holidays and training days. Copied from the councils’ own pages and last checked on {dateOnly(latestCheck)}.</p>
+      <p class="area-acts">{labels.map((l, i) => <a class:list={['btn', i === 0 && 'btn-primary']} href={`#y${l.slice(0, 4)}`}>Compare {yearLabel(l)}</a>)}</p>
+    </div>
+  </section>
+
+  <section class="wrap td-cards-sec" aria-labelledby="councilsTitle">
+    <h2 id="councilsTitle" class="td-sub">Pick your council</h2>
+    <div class="td-cards">
+      {cards.map((c) => (
+        <a class="td-card" href={url(holidayPage(c.h))} data-breaks={JSON.stringify(c.breaks)}>
+          <span class="td-name">{c.h.name}</span>
+          <span class="td-next">
+            <span class="td-tag" data-tag>{c.label}</span>
+            <b data-what>{c.shown?.what ?? 'Summer holidays'}</b>
+            <span data-when>{c.shown?.text ?? `From ${day(c.summer)}`}</span>
+          </span>
+          <span class="td-foot">Summer holidays from {day(c.summer, false)}<i aria-hidden="true">→</i></span>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  {tables.map((t, ti) => (
+    <section class:list={['how-sec', 'wrap', ti === 0 && 'sec-pale']} id={`y${t.label.slice(0, 4)}`}>
+      <h2>Half terms and holidays {yearLabel(t.label)}</h2>
+      <p class="intro">Every council side by side. <mark class="td-key">Highlighted</mark> dates differ from most councils.</p>
+      <div class="tbl-wrap"><table class="tbl td-tbl">
+        <thead><tr><th scope="col">Council</th>{COLS.map(([n]) => <th scope="col">{n}</th>)}</tr></thead>
+        <tbody>{t.rows.map((r) => (
+          <tr><th scope="row"><a href={url(holidayPage(r.h))}>{r.h.name}</a></th>
+            {r.cells.map((c, i) => <td class:list={[c !== t.common[i] && 'diff']}>{c}</td>)}</tr>
+        ))}</tbody>
+      </table></div>
+      <p class="hol-src">Council schools only. Academies, free schools and church schools can set their own dates.</p>
+    </section>
+  ))}
+
+  <section class="how-sec wrap">
+    <h2>Questions parents ask</h2>
+    <Faqs items={faqs} />
+    <p class="area-acts"><a class="btn btn-primary" href={url('')}>Check your postcode</a></p>
+  </section>
+</Base>
+
+<script>
+  import { esc } from '../lib/engine';
+  import { today } from '../lib/sponsors';
+  // the page may have been built days ago: work out each council's current or next holiday from today's date
+  const d = today();
+  document.querySelectorAll<HTMLElement>('.td-card').forEach((card) => {
+    const breaks = JSON.parse(card.dataset.breaks || '[]') as { what: string; a: string; b: string; text: string }[];
+    const on = breaks.find((x) => x.a <= d && d <= x.b), next = breaks.find((x) => x.a > d);
+    const shown = on ?? next;
+    if (!shown) return;
+    card.querySelector('[data-tag]')!.textContent = on ? 'Now' : 'Next';
+    card.querySelector('[data-what]')!.innerHTML = esc(shown.what);
+    card.querySelector('[data-when]')!.innerHTML = esc(shown.text);
+    card.classList.toggle('is-now', !!on);
+  });
+</script>
+
+<style>
+  .crumbs { display: flex; flex-wrap: wrap; gap: 6px 8px; font-size: 14px; color: var(--muted-2); margin-bottom: 16px; }
+  .crumbs a { color: var(--muted); }
+  .td-hero { grid-template-columns: minmax(0, 1fr); }
+  .td-hero .lede { max-width: 680px; }
+  .area-acts { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+  /* a card per council */
+  .td-cards-sec { padding-bottom: 80px; }
+  .td-sub { font-size: 36px; line-height: 1.1; letter-spacing: -0.03em; }
+  .td-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-top: 24px; }
+  .td-card { display: grid; gap: 12px; align-content: start; padding: 20px; background: #fff; border: 2px solid var(--ink); border-radius: 16px; color: var(--ink); text-decoration: none; transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+  .td-card:hover { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 var(--ink); }
+  .td-card:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--ink); }
+  .td-card:focus-visible { outline: 3px solid var(--cobalt); outline-offset: 3px; }
+  .td-name { font: 600 24px/1.2 var(--display); letter-spacing: -0.02em; }
+  .td-next { display: grid; gap: 4px; padding: 12px; border-radius: 10px; background: var(--pale); font-size: 14px; line-height: 1.45; color: var(--muted); }
+  .td-next b { font-size: 16px; color: var(--ink); }
+  .td-tag { justify-self: start; padding: 2px 8px; border-radius: 999px; background: var(--tint); color: var(--cobalt); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+  .td-card.is-now .td-next { background: var(--good-bg); }
+  .td-card.is-now .td-tag { background: var(--good); color: #fff; }
+  .td-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; color: var(--muted-2); }
+  .td-foot i { font-style: normal; font-size: 20px; font-weight: 700; color: var(--ink); transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+  .td-card:hover .td-foot i { transform: translateX(4px); }
+  /* the comparison tables */
+  .tbl-wrap { margin-top: 28px; background: #fff; border: 2px solid var(--ink); border-radius: 16px; padding: 8px 20px; overflow-x: auto; }
+  .td-tbl { min-width: 860px; }
+  .td-tbl th, .td-tbl td { font-size: 15px; white-space: nowrap; }
+  .td-tbl tbody th { padding: 12px 12px 12px 0; border-bottom: 1px solid var(--line); vertical-align: middle; line-height: 1.4; font-size: 15px; font-weight: 700; color: var(--ink); }
+  .td-tbl tbody tr:last-child th { border-bottom: 0; }
+  .td-tbl td, .td-tbl thead th:not(:first-child) { padding-left: 8px; }
+  .nb { white-space: nowrap; }
+  .td-tbl tbody th a { color: var(--ink); text-decoration-color: var(--line-2); text-underline-offset: 3px; }
+  .td-tbl tbody th a:hover { text-decoration-color: var(--ink); }
+  .td-tbl td.diff { background: var(--close-bg); color: var(--close); font-weight: 700; }
+  .td-key { background: var(--close-bg); color: var(--close); font-weight: 700; padding: 2px 8px; border-radius: 6px; }
+  .hol-src { margin-top: 16px; font-size: 15px; color: var(--muted-2); line-height: 1.5; }
+  @media (prefers-reduced-motion: reduce) { .td-card, .td-foot i { transition: none; } }
+  @media (max-width: 760px) { .td-sub { font-size: 30px; } .tbl-wrap { padding: 4px 12px; } .td-cards-sec { padding-bottom: 48px; } }
+</style>

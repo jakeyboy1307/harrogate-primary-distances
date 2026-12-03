@@ -36,6 +36,7 @@ ${areas.map((a) => `- [${a.short} primary schools](${abs(a.page)}): ${a.name}`).
 
 ## Term dates and school holidays
 
+- [Yorkshire school term dates](${abs('school-term-dates/')}): every council's half terms and holidays side by side
 ${HOLIDAYS.map((h) => `- [${h.name} term dates](${abs(holidayPage(h))})`).join('\n')}
 
 ## Optional

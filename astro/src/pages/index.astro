@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import SchoolPanel from '../components/SchoolPanel.astro';
 import Faqs from '../components/Faqs.astro';
 import { HUBS } from '../lib/hubs';
+import { HOLIDAYS, live } from '../lib/holidays';
 import { COUNCILS } from '../lib/engine';
 import { url } from '../lib/url';
 import { AREA_INFO, COVERED, councilLabel } from '../lib/specs';
@@ -35,6 +36,9 @@ const about: [string, string][] = [
 const councilLinks = [...new Set(Object.values(AREA_INFO).map((a) => a.council))]
   .map((c) => [councilLabel(c), HUBS[c]?.page ?? Object.values(AREA_INFO).find((a) => a.council === c)!.page] as const);
 const councilCount = councilLinks.length;
+// the school years the term dates page covers, for its link ("2026-27 and 2027-28")
+const termYears = [...new Set(HOLIDAYS.map(live).flatMap((h) => h.years.map((y) => y.label)))].sort().slice(0, 2)
+  .map((l) => l.replace(' to ', '-').replace(/-20(\d\d)$/, '-$1')).join(' and ');
 const aboutSchema = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: about.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a.replace(/<[^>]+>/g, '') } })) };
 ---
 <Base title="School catchment checker for Yorkshire primary schools · Yorkshire School Checker" description={`Free school catchment checker for primary schools in ${COVERED}. Find your catchment school and your chances at every primary school by postcode, from up to four years of Reception offers.`} active="find">
@@ -139,6 +143,7 @@ const aboutSchema = { '@context': 'https://schema.org', '@type': 'FAQPage', main
       </div>
       <aside class="ha-side">
         <a class="ha-link" href={url('how-places-work/')}><span><b>How catchment areas work</b>Who gets a place first, what “last place” means and where our figures come from</span><i aria-hidden="true">→</i></a>
+        <a class="ha-link ha-terms" href={url('school-term-dates/')}><span><b>School term dates</b>Every council’s half terms and holidays for {termYears}, side by side</span><i aria-hidden="true">→</i></a>
         <div class="ha-browse">
           <h3>Browse schools by council</h3>
           <div class="ha-chips">{councilLinks.map(([name, page]) => <a href={url(page)}>{name}</a>)}</div>
@@ -278,6 +283,7 @@ const aboutSchema = { '@context': 'https://schema.org', '@type': 'FAQPage', main
   .ha-link span { display: grid; gap: 4px; font-size: 14px; line-height: 1.45; }
   .ha-link b { font-size: 18px; }
   .ha-link i { font-style: normal; font-size: 24px; font-weight: 700; }
+  .ha-terms { background: #fff; }
   .ha-browse { padding: 24px; background: #fff; border: 2px solid var(--line-2); border-radius: 16px; }
   .ha-browse h3 { font: 700 16px var(--body); letter-spacing: 0; }
   .ha-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
