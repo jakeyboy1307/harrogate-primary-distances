@@ -1,4 +1,5 @@
 ---
+import Faqs from './Faqs.astro';
 // An area page for search engines and parents: the area's hardest schools, open-to-all and Outstanding schools,
 // every school by town or village, and answers to what people search for. Facts come from lib/areas.ts.
 import Base from '../layouts/Base.astro';
@@ -126,7 +127,7 @@ const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', it
 
   <section class="how-sec sec-pale wrap">
     <h2>Questions parents ask</h2>
-    <div class="faqs">{faqs.map(([q, a]) => <div class="faq"><h3>{q}</h3><p set:html={a} /></div>)}</div>
+    <Faqs items={faqs} />
     <p class="area-acts"><a class="btn btn-primary" href={url('')}>Check your postcode</a></p>
   </section>
 </Base>
@@ -172,9 +173,6 @@ const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', it
   .places { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 24px 32px; margin-top: 24px; }
   .place h4 { font: 700 17px var(--body); margin-bottom: 6px; }
   .place ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 15px; line-height: 1.45; }
-  .faqs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 40px; margin-top: 32px; }
-  .faq h3 { font: 700 18px/1.35 var(--body); margin-bottom: 6px; }
-  .faq p { color: var(--muted); line-height: 1.55; }
-  @media (max-width: 960px) { .split-2, .faqs { grid-template-columns: 1fr; } .area-stats { width: 100%; } }
+  @media (max-width: 960px) { .split-2 { grid-template-columns: 1fr; } .area-stats { width: 100%; } }
   @media (max-width: 760px) { .split-2 h2 { font-size: 30px; } .area-stats dd { font-size: 26px; } }
 </style>

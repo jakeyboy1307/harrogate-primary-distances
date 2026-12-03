@@ -284,6 +284,12 @@ on Bing's index.
 **Still to do (yours):** turn on Cloudflare Caching › Configuration › Crawler Hints. Then the news story in section 4:
 Harrogate Advertiser is already a source Google's AI uses for "hardest Harrogate schools".
 
+**FAQs folded into accordions (3 December 2026):** the home page's catchment section is now three illustrated
+steps, with its five questions below as an accordion; area, council, term date and school pages show "Questions
+parents ask" the same way (`astro/src/components/Faqs.astro`). Answers sit inside `<details>`, so they stay in the
+HTML for search engines and the FAQPage schema still matches the page. The home page no longer lists every area
+page; it links each council's page and `/areas/` instead. Watch the January re-check for any drop.
+
 **Re-check in January:** the same questions through treg cost about $0.03 in all (ChatGPT $0.0028 each, AI Overview
 $0.0015 each). Call slow ChatGPT checks with the CLI (`treg --json call cloro.ai-search.chatgpt.scrape`), not MCP:
 MCP calls timed out and their answers expired before they could be read.

@@ -1,4 +1,5 @@
 ---
+import Faqs from '../../components/Faqs.astro';
 // One page per school, written for the searches parents make: "<short name> catchment area", "<short name>
 // primary school Ofsted", "<short name> term dates" and the like (see src/lib/schoolpages.ts). The facts come
 // from the same council figures as the checker, and the postcode box hands over to the checker with this
@@ -240,7 +241,7 @@ const schema = [
 
   <section class="how-sec wrap sp-sec">
     <h2>Questions parents ask about {p.short}</h2>
-    <div class="sp-faqs">{faqs.map(([q, a]) => <div class="sp-faq"><h3>{q}</h3><p set:html={a} /></div>)}</div>
+    <Faqs items={faqs} />
   </section>
 
   <section class="sp-cta wrap">
@@ -302,16 +303,13 @@ const schema = [
   .sp-near-card b { font-size: 17px; }
   .sp-near-card span { font-size: 14px; color: var(--muted-2); }
   .sp-near-card .sp-near-who { color: var(--muted); }
-  .sp-faqs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 40px; margin-top: 28px; }
-  .sp-faq h3 { font: 700 18px/1.35 var(--body); margin-bottom: 6px; }
-  .sp-faq p { color: var(--muted); line-height: 1.55; }
   .sp-cta { display: flex; justify-content: space-between; align-items: center; gap: 24px; flex-wrap: wrap; padding-top: 40px; padding-bottom: 72px; }
   .sp-cta > div { max-width: 640px; }
   .sp-cta h2 { font-size: 36px; }
   .sp-cta p { color: var(--muted); font-size: 18px; margin-top: 8px; line-height: 1.5; }
   @media (max-width: 1100px) { .sp-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sp-facts .wide { grid-column: 1 / -1; } }
   @media (max-width: 960px) {
-    .sp-hero, .sp-cols, .sp-two, .sp-faqs { grid-template-columns: 1fr; }
+    .sp-hero, .sp-cols, .sp-two { grid-template-columns: 1fr; }
     .sp-near { grid-template-columns: 1fr 1fr; }
   }
   @media (max-width: 760px) {

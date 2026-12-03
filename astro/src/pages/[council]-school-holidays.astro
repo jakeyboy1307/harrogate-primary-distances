@@ -1,4 +1,5 @@
 ---
+import Faqs from '../components/Faqs.astro';
 // A council's school holidays and term dates (lib/holidays.ts): /north-yorkshire-school-holidays/ and the like.
 // Written for what parents type all year round (Google's suggestions, November 2026): "<town> school holidays
 // 2026 27", "school term dates <council> 2027", "<council> half term". Every date is the council's own, copied
@@ -119,7 +120,7 @@ const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', it
 
   <section class="how-sec sec-pale wrap">
     <h2>Questions parents ask</h2>
-    <div class="faqs">{faqs.map(([q, a]) => <div class="faq"><h3>{q}</h3><p set:html={a} /></div>)}</div>
+    <Faqs items={faqs} />
     <p class="area-acts"><a class="btn btn-primary" href={url('')}>Check your postcode</a><a class="btn" href={url(up.page)}>{up.name}</a></p>
   </section>
 
@@ -169,9 +170,6 @@ const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', it
   .split-2 .intro + .intro { margin-top: 12px; }
   .name-list { margin-top: 16px; font-weight: 600; line-height: 1.7; }
   .sub { margin-top: 28px; font-size: 22px; }
-  .faqs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 40px; margin-top: 32px; }
-  .faq h3 { font: 700 18px/1.35 var(--body); margin-bottom: 6px; }
-  .faq p { color: var(--muted); line-height: 1.55; }
-  @media (max-width: 960px) { .split-2, .faqs { grid-template-columns: 1fr; } }
+  @media (max-width: 960px) { .split-2 { grid-template-columns: 1fr; } }
   @media (max-width: 760px) { .split-2 h2 { font-size: 30px; } .hol-tbl td { font-size: 15px; } .hol-tbl td:first-child { width: 40%; } .tbl-wrap { padding: 4px 12px; } }
 </style>

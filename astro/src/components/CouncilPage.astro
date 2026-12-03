@@ -1,4 +1,5 @@
 ---
+import Faqs from './Faqs.astro';
 // A council page (lib/hubs.ts): the whole council at a glance, for parents who search by city or county. Its area
 // pages, the dates and rules, the hardest schools to get into across the council, and the shared questions. Facts
 // come from lib/areas.ts, so the page stays right whenever the data is refreshed.
@@ -105,7 +106,7 @@ const catchLine = c.noCatch ? `${c.noCatch}.`
 
   <section class="how-sec sec-pale wrap">
     <h2>Questions parents ask</h2>
-    <div class="faqs">{faqs.map(([q, a]) => <div class="faq"><h3>{q}</h3><p set:html={a} /></div>)}</div>
+    <Faqs items={faqs} />
     <p class="area-acts"><a class="btn btn-primary" href={url('')}>Check your postcode</a></p>
   </section>
 </Base>
@@ -132,9 +133,6 @@ const catchLine = c.noCatch ? `${c.noCatch}.`
   .split-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; }
   .split-2 h2 { font-size: 36px; }
   .name-list { margin-top: 16px; font-weight: 600; line-height: 1.7; }
-  .faqs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 40px; margin-top: 32px; }
-  .faq h3 { font: 700 18px/1.35 var(--body); margin-bottom: 6px; }
-  .faq p { color: var(--muted); line-height: 1.55; }
-  @media (max-width: 960px) { .split-2, .faqs { grid-template-columns: 1fr; } .area-stats { width: 100%; } }
+  @media (max-width: 960px) { .split-2 { grid-template-columns: 1fr; } .area-stats { width: 100%; } }
   @media (max-width: 760px) { .split-2 h2 { font-size: 30px; } .area-stats dd { font-size: 26px; } }
 </style>

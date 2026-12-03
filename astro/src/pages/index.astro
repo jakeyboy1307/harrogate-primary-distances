@@ -1,9 +1,11 @@
 ---
 import Base from '../layouts/Base.astro';
 import SchoolPanel from '../components/SchoolPanel.astro';
+import Faqs from '../components/Faqs.astro';
+import { HUBS } from '../lib/hubs';
 import { COUNCILS } from '../lib/engine';
 import { url } from '../lib/url';
-import { AREA_INFO, COVERED } from '../lib/specs';
+import { AREA_INFO, COVERED, councilLabel } from '../lib/specs';
 const keys = [
   ['in', 'Safe bet', 'You’d have got in every year published.'],
   ['all', 'Open to all', 'Everyone who applied got a place.'],
@@ -29,6 +31,10 @@ const about: [string, string][] = [
   ['Is there a school catchment area map?',
     `Yes. The councils publish them: <a href="${ny.catchMap}" target="_blank" rel="noopener">North Yorkshire Council’s school catchment area map</a> covers the whole county, <a href="${cyc.catchMap}" target="_blank" rel="noopener">City of York Council’s primary schools map</a> covers York, and <a href="${COUNCILS['East Riding of Yorkshire'].catchMap}" target="_blank" rel="noopener">East Riding of Yorkshire Council’s catchment finder</a> covers the East Riding. The checker uses the same maps, so your postcode tells you the answer without hunting through them.`],
 ];
+// one link per council: its hub page, or its only area page where it has no hub
+const councilLinks = [...new Set(Object.values(AREA_INFO).map((a) => a.council))]
+  .map((c) => [councilLabel(c), HUBS[c]?.page ?? Object.values(AREA_INFO).find((a) => a.council === c)!.page] as const);
+const councilCount = councilLinks.length;
 const aboutSchema = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: about.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a.replace(/<[^>]+>/g, '') } })) };
 ---
 <Base title="School catchment checker for Yorkshire primary schools · Yorkshire School Checker" description={`Free school catchment checker for primary schools in ${COVERED}. Find your catchment school and your chances at every primary school by postcode, from up to four years of Reception offers.`} active="find">
@@ -43,7 +49,6 @@ const aboutSchema = { '@context': 'https://schema.org', '@type': 'FAQPage', main
         <label class="label" for="pc">Your postcode</label>
         <div class="pc-row">
           <input class="pc-input" id="pc" name="pc" autocomplete="postal-code" inputmode="text" placeholder="For example HG2 0NA" spellcheck="false" />
-          <button class="btn btn-primary" id="pcBtn" type="submit">Find my schools</button>
         </div>
         <button class="textlink locate" type="button" id="locate">
           <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="3" fill="currentColor" /><circle cx="9" cy="9" r="7" fill="none" stroke="currentColor" stroke-width="1.8" /></svg>
@@ -69,6 +74,9 @@ const aboutSchema = { '@context': 'https://schema.org', '@type': 'FAQPage', main
             </div>
           </fieldset>
         </div>
+        <!-- postcode, distance and years first, then one button to go -->
+        <button class="btn btn-primary pc-go" id="pcBtn" type="submit"><span id="pcBtnTxt">Find my schools</span>
+          <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
       </form>
       <div class="examples">
         <span>Just having a look? Try</span>
@@ -86,12 +94,58 @@ const aboutSchema = { '@context': 'https://schema.org', '@type': 'FAQPage', main
     </aside>
   </section>
 
-  <!-- ABOUT: the catchment questions parents search for, hidden once a search runs -->
+  <!-- ABOUT: what the checker does at a glance, then the catchment questions parents search for, folded away.
+       Hidden once a search runs. -->
   <section class="how-sec sec-pale wrap home-about" id="about">
-    <h2>A school catchment checker for {COVERED}</h2>
-    <p class="intro">Primary school catchment areas decide a lot about who gets a Reception place. Here’s what they are and how to find yours.</p>
-    <div class="sources home-faqs">{about.map(([q, a]) => <div><h3>{q}</h3><p set:html={a} /></div>)}</div>
-    <p class="intro">Browse primary school catchment areas for {Object.values(AREA_INFO).map((a, i, all) => <>{i ? (i === all.length - 1 ? ' or ' : ', ') : ''}<a href={url(a.page)}>{a.short}</a></>)}, with every school’s own page.</p>
+    <div class="ha-head">
+      <h2>How the school catchment checker works</h2>
+      <span class="hand ha-note">{councilCount} councils · free · about a minute</span>
+    </div>
+    <ol class="ha-steps">
+      <li class="ha-step">
+        <div class="ha-vis" aria-hidden="true">
+          <div class="mock-pc"><span class="mock-input">HG2 0NA<i></i></span><span class="mock-btn">Find my schools</span></div>
+        </div>
+        <div class="ha-txt"><b>1</b><div><h3>Put in your postcode</h3><p>Or use your current location. Nothing to sign up for.</p></div></div>
+      </li>
+      <li class="ha-step">
+        <div class="ha-vis" aria-hidden="true">
+          <svg class="mock-map" viewBox="0 0 240 120">
+            <path d="M62 22 C112 4 176 14 194 44 C212 74 182 106 128 106 C74 108 28 92 30 62 C32 40 44 28 62 22Z" fill="#E3E9FD" stroke="#2747D8" stroke-width="2.5" stroke-dasharray="7 6" />
+            <path d="M92 60 l12 -10 l12 10 v14 h-24z" fill="#14182B" />
+            <rect x="100" y="64" width="8" height="10" fill="#FFE45C" />
+            <circle cx="160" cy="48" r="13" fill="#1D8A45" stroke="#fff" stroke-width="3" />
+            <path d="M154 48 l4 4 l8 -8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span class="mock-tag">You’re in the catchment</span>
+        </div>
+        <div class="ha-txt"><b>2</b><div><h3>Find your catchment school</h3><p>Checked against the council’s own catchment map.</p></div></div>
+      </li>
+      <li class="ha-step">
+        <div class="ha-vis" aria-hidden="true">
+          <div class="mock-rows">
+            {([['in', 'Safe bet', '0.4 mi'], ['edge', 'It’s close', '0.9 mi'], ['out', 'Unlikely', '1.7 mi']] as const).map(([v, t, d]) =>
+              <span class="mock-row"><i></i><em>{d}</em><span class={`chip chip-sm v-${v}`}>{t}</span></span>)}
+          </div>
+        </div>
+        <div class="ha-txt"><b>3</b><div><h3>See your chances nearby</h3><p>Every primary school in range, from up to four years of Reception offers.</p></div></div>
+      </li>
+    </ol>
+
+    <div class="ha-more">
+      <div>
+        <h2 class="ha-sub">Questions parents ask</h2>
+        <Faqs items={about} />
+      </div>
+      <aside class="ha-side">
+        <a class="ha-link" href={url('how-places-work/')}><span><b>How catchment areas work</b>Who gets a place first, what “last place” means and where our figures come from</span><i aria-hidden="true">→</i></a>
+        <div class="ha-browse">
+          <h3>Browse schools by council</h3>
+          <div class="ha-chips">{councilLinks.map(([name, page]) => <a href={url(page)}>{name}</a>)}</div>
+          <a class="ha-all" href={url('areas/')}>Find your town →</a>
+        </div>
+      </aside>
+    </div>
   </section>
 
   <!-- RESULTS -->
@@ -180,10 +234,63 @@ const aboutSchema = { '@context': 'https://schema.org', '@type': 'FAQPage', main
 </Base>
 
 <style>
-  .home-about .sources p { font-size: 16px; }
-  .home-about .sources + .intro { margin-top: 32px; }
-  @media (max-width: 1100px) { .home-about .sources { grid-template-columns: 1fr 1fr; } }
-  @media (max-width: 760px) { .home-about .sources { grid-template-columns: 1fr; } }
+  /* the form's one button, after the postcode, distance and years */
+  .pc-go { width: 100%; height: 64px; margin-top: 24px; gap: 12px; font-size: 20px; border-radius: 16px; box-shadow: 5px 5px 0 var(--ink); transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+  .pc-go:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 var(--ink); }
+  .pc-go:active { transform: translate(3px, 3px); box-shadow: 2px 2px 0 var(--ink); }
+  .pc-go:hover svg { transform: translateX(4px); }
+  .pc-go svg { transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+  .pc-go:disabled { opacity: 0.7; cursor: progress; }
+  @media (max-width: 760px) { .pc-go { height: 60px; margin-top: 16px; } }
+  /* how it works: three illustrated steps */
+  .ha-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 24px; }
+  .ha-note { font-size: 26px; transform: rotate(-2deg); }
+  .ha-steps { list-style: none; padding: 0; margin: 40px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+  .ha-step { background: #fff; border: 2px solid var(--ink); border-radius: 20px; padding: 12px; display: grid; gap: 16px; align-content: start; }
+  .ha-step:nth-child(2) { box-shadow: 5px 5px 0 var(--ink); transform: rotate(-1deg); }
+  .ha-vis { position: relative; height: 152px; border-radius: 12px; background: var(--pale); display: grid; place-items: center; overflow: hidden; }
+  .ha-txt { display: grid; grid-template-columns: auto 1fr; gap: 16px; padding: 0 12px 12px; }
+  .ha-txt b { font: 600 40px/1 var(--display); color: var(--cobalt); }
+  .ha-txt h3 { font: 700 18px/1.35 var(--body); letter-spacing: 0; }
+  .ha-txt p { font-size: 16px; line-height: 1.5; color: var(--muted); margin-top: 4px; text-wrap: pretty; }
+  /* step 1: a postcode box */
+  .mock-pc { display: grid; gap: 8px; width: min(220px, 80%); }
+  .mock-input { display: flex; align-items: center; height: 40px; padding: 0 12px; background: #fff; border: 2px solid var(--ink); border-radius: 12px; font-weight: 700; letter-spacing: 0.04em; }
+  .mock-input i { width: 2px; height: 20px; margin-left: 2px; background: var(--cobalt); animation: blink 1.1s steps(1) infinite; }
+  .mock-btn { display: grid; place-items: center; height: 40px; border-radius: 12px; background: var(--cobalt); color: #fff; font-weight: 700; font-size: 14px; border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); }
+  @keyframes blink { 50% { opacity: 0; } }
+  /* step 2: a catchment outline with your home in it */
+  .mock-map { width: 100%; max-width: 240px; height: 120px; }
+  .mock-tag { position: absolute; left: 12px; bottom: 12px; padding: 4px 12px; border-radius: 999px; background: var(--good-bg); color: var(--good); font-size: 14px; font-weight: 700; }
+  /* step 3: schools with their labels */
+  .mock-rows { display: grid; gap: 8px; width: min(240px, 86%); }
+  .mock-row { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: #fff; border-radius: 12px; border: 1px solid var(--line-2); }
+  .mock-row i { width: 56px; height: 8px; border-radius: 4px; background: var(--line); }
+  .mock-row em { font-style: normal; font-size: 14px; color: var(--muted); margin-right: auto; }
+  /* the questions, folded away, beside the links to the detail */
+  .ha-more { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 48px; margin-top: 80px; align-items: start; }
+  .ha-sub { font-size: 36px; line-height: 1.1; }
+  .ha-more :global(.faq-list) { margin-top: 24px; }
+  .ha-side { display: grid; gap: 16px; margin-top: 64px; }
+  .ha-link { display: flex; align-items: center; gap: 16px; padding: 20px 24px; background: var(--sticky); border: 2px solid var(--ink); border-radius: 16px; box-shadow: 4px 4px 0 var(--ink); color: var(--ink); text-decoration: none; transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+  .ha-link:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--ink); }
+  .ha-link:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--ink); }
+  .ha-link span { display: grid; gap: 4px; font-size: 14px; line-height: 1.45; }
+  .ha-link b { font-size: 18px; }
+  .ha-link i { font-style: normal; font-size: 24px; font-weight: 700; }
+  .ha-browse { padding: 24px; background: #fff; border: 2px solid var(--line-2); border-radius: 16px; }
+  .ha-browse h3 { font: 700 16px var(--body); letter-spacing: 0; }
+  .ha-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .ha-chips a { padding: 4px 12px; border-radius: 999px; background: var(--tint); color: var(--cobalt); font-size: 14px; font-weight: 700; text-decoration: none; transition: background-color 0.3s cubic-bezier(0.22, 1, 0.36, 1), color 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+  .ha-chips a:hover { background: var(--cobalt); color: #fff; }
+  .ha-all { display: inline-block; margin-top: 16px; font-weight: 700; color: var(--ink); }
+  @media (prefers-reduced-motion: reduce) { .mock-input i { animation: none; } }
+  @media (max-width: 1100px) {
+    .ha-more { grid-template-columns: 1fr; gap: 32px; margin-top: 64px; }
+    .ha-side { margin-top: 0; grid-template-columns: 1fr 1fr; align-items: start; }
+  }
+  @media (max-width: 860px) { .ha-steps { grid-template-columns: 1fr; max-width: 480px; } .ha-step:nth-child(2) { transform: none; } }
+  @media (max-width: 760px) { .ha-side { grid-template-columns: 1fr; } .ha-sub { font-size: 30px; } }
   @media (max-width: 760px) { .desk-only { display: none; } .plist-head p::after { content: 'Press and hold the handle, then drag.'; } }
 </style>
 
@@ -454,11 +561,11 @@ const aboutSchema = { '@context': 'https://schema.org', '@type': 'FAQPage', main
 
   $('#pcForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const btn = $<HTMLButtonElement>('#pcBtn'), pc = $<HTMLInputElement>('#pc').value;
-    btn.disabled = true; btn.textContent = 'Checking…'; setStatus('#status', '');
+    const btn = $<HTMLButtonElement>('#pcBtn'), txt = $('#pcBtnTxt'), pc = $<HTMLInputElement>('#pc').value;
+    btn.disabled = true; txt.textContent = 'Checking…'; setStatus('#status', '');
     try { const p = await lookupPostcode(pc); $<HTMLInputElement>('#pc').value = p.label; await run(p); }
     catch (err) { setStatus('#status', (err as Error).message, true); }
-    finally { btn.disabled = false; btn.textContent = 'Find my schools'; }
+    finally { btn.disabled = false; txt.textContent = 'Find my schools'; }
   });
   $$('.example').forEach((b) => b.addEventListener('click', () => { $<HTMLInputElement>('#pc').value = b.dataset.pc!; $<HTMLFormElement>('#pcForm').requestSubmit(); }));
   $('#locate').addEventListener('click', () => {
