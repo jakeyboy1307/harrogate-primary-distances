@@ -162,17 +162,28 @@ export async function reportPdf(r) {
   say('for Reception, starting September 2027', M + 2, H - 184, F.hand, 21, C.cobalt);
   say([r.area, r.council.name, `Made ${longDate(r.created)}`].filter(Boolean).join('   ·   '), M, H - 214, F.reg, 9.5, C.muted2);
 
-  // the sticky note: how long until forms close (then offer day)
+  // the sticky note: the day applications close (then offer day), and how far off it was when the report was made,
+  // worded so it still reads right whenever the PDF is opened
   const toClose = daysUntil(r.closeIso, r.created), toOffer = daysUntil(r.offerIso, r.created);
-  const [big, caption] = toClose > 0 ? [String(toClose), `${toClose === 1 ? 'day' : 'days'} until applications close`]
-    : toOffer > 0 ? [String(toOffer), `${toOffer === 1 ? 'day' : 'days'} until offer day`] : ['Good', 'luck with your offer'];
+  const fmtDay = (iso, o) => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', ...o });
+  const made = fmtDay(r.created, { day: 'numeric', month: 'short' });
+  const note = toClose > 0 ? ['Applications close', r.closeIso, toClose] : toOffer > 0 ? ['Offer day', r.offerIso, toOffer] : null;
   {
-    const nw = 152, nh = 124, a = -4, rad = (a * Math.PI) / 180, px = W - M - nw - 6, py = H - 214;
+    const nw = 156, nh = 136, a = -4, rad = (a * Math.PI) / 180, px = W - M - nw - 6, py = H - 226;
     const at = (dx, dy) => ({ x: px + dx * Math.cos(rad) - dy * Math.sin(rad), y: py + dx * Math.sin(rad) + dy * Math.cos(rad) });
+    const put = (text, dx, dy, font, size) => page.drawText(plain(text), { ...at(dx, dy), size, font, color: C.ink, rotate: degrees(a) });
     page.drawRectangle({ ...at(6, -8), width: nw, height: nh, color: C.ink, rotate: degrees(a) });
     page.drawRectangle({ x: px, y: py, width: nw, height: nh, color: C.sticky, borderColor: C.ink, borderWidth: 2, rotate: degrees(a) });
-    page.drawText(plain(big), { ...at(16, nh - 58), size: big.length > 3 ? 38 : 50, font: F.head, color: C.ink, rotate: degrees(a) });
-    wrap(caption, F.hand, 18, nw - 28).forEach((l, i) => page.drawText(l, { ...at(16, nh - 80 - i * 17), size: 18, font: F.hand, color: C.ink, rotate: degrees(a) }));
+    if (note) {
+      const [what, iso, days] = note;
+      put(what, 16, nh - 30, F.hand, 19);
+      put(fmtDay(iso, { day: 'numeric', month: 'short' }), 15, nh - 74, F.head, 40);
+      put(fmtDay(iso, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).replace(',', ''), 16, nh - 93, F.semi, 9.5);
+      put(`${days} ${days === 1 ? 'day' : 'days'} from ${made}`, 16, nh - 117, F.hand, 17);
+    } else {
+      put('Good luck', 16, nh - 66, F.head, 34);
+      put('with your offer', 16, nh - 92, F.hand, 19);
+    }
   }
   y = H - bandH - 26;
 
