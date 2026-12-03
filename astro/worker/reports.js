@@ -8,14 +8,15 @@
 //   POST /api/report/stop?t=<token>  stop the reminders (also the one-click unsubscribe from Gmail and others)
 //   POST /api/report/delete?t=<token>  delete every report for that email address
 // What's kept: the email address, the outward half of the postcode (HG2), the council, the schools and distances
-// the report was made from, and whether reminders were asked for. Everything is deleted on 1 August 2027.
+// the report was made from, and whether reminders were asked for. Kept until the parent deletes it (the link in
+// every email) or it's deleted in admin: nothing is deleted automatically.
 
 import { buildReport, cleanInput, reminderEmail, reportEmail, ReportInputError, SITE } from './report.js';
 import { reportPdf } from './pdf.js';
 import { council as councilFor } from '../src/lib/engine.ts';
 
 const FROM = 'Yorkshire School Checker <reports@mail.yorkshireschoolchecker.co.uk>';   // REPORTS_FROM overrides it
-const DELETE_FROM = '2027-08-01';                      // the day everything is deleted
+const CLOSED_FROM = '2027-08-01';                      // no new reports from here: their dates are for 2027 entry
 const REMIND = { close: ['2027-01-08', '2027-01-14'], offer: ['2027-04-16', '2027-04-20'] };   // first and last day each can go
 const PER_DAY = 90;                                    // Resend's free plan sends 100 emails a day: keep a few spare
 const TABLE = `CREATE TABLE IF NOT EXISTS reports (
@@ -50,7 +51,7 @@ export async function reportsApi(request, env, pathname) {
     let input;
     try { input = cleanInput(b); } catch (e) { if (e instanceof ReportInputError) return json({ error: e.message }, 400); throw e; }
     const day = today(env);
-    if (day >= DELETE_FROM) return json({ error: 'Reports for 2027 have closed.' }, 410);
+    if (day >= CLOSED_FROM) return json({ error: 'Reports for 2027 have closed.' }, 410);
     const counts = await env.DB.prepare(`SELECT
         (SELECT count(*) FROM reports WHERE created_at >= datetime('now', '-1 day')) AS day,
         (SELECT count(*) FROM reports WHERE email = ?1 COLLATE NOCASE AND created_at >= datetime('now', '-1 day')) AS mine`).bind(input.email).first();
@@ -108,11 +109,11 @@ export async function reportsApi(request, env, pathname) {
     }
     if (request.method === 'POST') {
       await env.DB.prepare(`UPDATE reports SET reminders = 0, stopped_at = coalesce(stopped_at, datetime('now')) WHERE email = ? COLLATE NOCASE`).bind(row.email).run();
-      return page('Reminders stopped', `<p>We won’t email ${esc(mask(row.email))} again. Your report still works from the link in your email until we delete it on 1 August 2027.</p>
+      return page('Reminders stopped', `<p>We won’t email ${esc(mask(row.email))} again. Your report still works from the link in your email.</p>
         <form method="post" action="/api/report/delete?t=${t}"><button class="btn">Delete my details now</button></form>`, site);
     }
     if (request.method === 'GET') {
-      return page('Your emails from us', `<p>We hold your email address (${esc(mask(row.email))}) and the schools your report was made from, and delete them on 1 August 2027.</p>
+      return page('Your emails from us', `<p>We hold your email address (${esc(mask(row.email))}) and the schools your report was made from, until you delete them.</p>
         <form method="post" action="/api/report/stop?t=${t}"><button class="btn btn-dark">Stop the reminders</button></form>
         <form method="post" action="/api/report/delete?t=${t}"><button class="btn">Delete my details now</button></form>`, site);
     }
@@ -120,13 +121,11 @@ export async function reportsApi(request, env, pathname) {
   return json({ error: 'not found' }, 404);
 }
 
-// The daily cron: the reminder for the week before forms close, the one on offer day, and the deletion after
-// appeals. Each reminder goes once per address, to people who asked for it and haven't stopped it.
+// The daily cron: the reminder for the week before forms close and the one on offer day. Each reminder goes once per address, to people who asked for it and haven't stopped it.
 export async function reportsCron(env) {
   if (!env.DB) return;
   await ensureTable(env);
   const day = today(env);
-  if (day >= DELETE_FROM) { await env.DB.prepare('DELETE FROM reports').run(); return; }
   if (!on(env) || !env.RESEND_API_KEY) return;
   for (const which of ['close', 'offer']) {
     const [first, last] = REMIND[which];

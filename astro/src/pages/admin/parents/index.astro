@@ -1,10 +1,10 @@
 ---
 // Parents who asked for a school strategy report on /plan/ (worker/reports.js), newest first. Each email address is
-// only for their report and the two reminders they ticked; nothing else. Everything is deleted on 1 August 2027.
+// only for their report and the two reminders they ticked; nothing else. Kept until the parent or an admin deletes it.
 import Admin from '../../../layouts/Admin.astro';
 ---
 <Admin title="Parents" active="parents">
-  <p class="adm-note">Parents who asked for a strategy report. Their address is only for the report and, if they ticked the box, a reminder a week before forms close and one on offer day. Nothing else may be sent to them. Everything here is deleted on 1 August 2027.</p>
+  <p class="adm-note">Parents who asked for a strategy report. Their address is only for the report and, if they ticked the box, a reminder a week before forms close and one on offer day. Nothing else may be sent to them. Nothing here is deleted automatically: a parent can delete theirs from the link in any of our emails.</p>
   <section class="adm-stats" aria-label="Totals" style="margin:16px 0">
     <div class="adm-card adm-stat"><span>Reports made</span><b id="nReports">–</b></div>
     <div class="adm-card adm-stat"><span>Different parents</span><b id="nParents">–</b><small>One parent can make several reports</small></div>

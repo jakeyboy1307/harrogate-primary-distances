@@ -1,5 +1,5 @@
--- Parents who asked for a school strategy report on /plan/ (worker/reports.js). Kept only until appeals are over:
--- the daily cron deletes every row on 1 August 2027. No full postcodes, only the outward half (HG2).
+-- Parents who asked for a school strategy report on /plan/ (worker/reports.js). Kept until the parent
+-- or an admin deletes it. No full postcodes, only the outward half (HG2).
 -- IF NOT EXISTS: the Worker also creates this table the first time it's needed.
 CREATE TABLE IF NOT EXISTS reports (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,

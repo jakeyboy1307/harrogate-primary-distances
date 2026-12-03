@@ -186,7 +186,7 @@ export function reportEmail(r, links) {
 <tr><td style="padding:18px 28px;background:#F3F5FE;color:#4A5170;font-size:13px;line-height:1.5">${links.reminders
     ? `You asked for two reminders: one a week before forms close and one on offer day. <a href="${h(links.stop)}" style="color:#4A5170">Stop them, or delete your details</a>.`
     : `We won’t email you again. <a href="${h(links.stop)}" style="color:#4A5170">Delete your details</a> whenever you like.`}
- Your chances are worked out from what each council published about past years. They’re a guide, not a promise. We delete everything about you by 31 July 2027.</td></tr>
+ Your chances are worked out from what each council published about past years. They’re a guide, not a promise.</td></tr>
 </table></td></tr></table></body></html>`;
   const text = [
     'Your school strategy report', `Reception, September 2027${r.area ? `, ${r.area}` : ''}`, '', intro,
