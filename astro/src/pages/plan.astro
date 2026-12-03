@@ -45,8 +45,10 @@ import { COVERED } from '../lib/specs';
             <li>A checklist of questions to take on school visits</li>
           </ul>
           <label class="fb-field">Your email<input type="email" name="email" autocomplete="email" required /></label>
-          <label class="report-tick"><input type="checkbox" name="agree" required /> <span>I agree to the <a href="/privacy/#reports" target="_blank">privacy policy</a></span></label>
-          <label class="report-tick"><input type="checkbox" name="reminders" /> <span>Remind me a week before forms close, and on offer day</span></label>
+          <div class="report-ticks">
+            <label class="report-tick"><input type="checkbox" name="agree" required /> <span>I agree to the <a href="/privacy/#reports" target="_blank">privacy policy</a></span></label>
+            <label class="report-tick"><input type="checkbox" name="reminders" /> <span>Remind me a week before forms close, and on offer day</span></label>
+          </div>
           <label class="fb-hp" aria-hidden="true">Website<input type="text" name="website" tabindex="-1" autocomplete="off" /></label>
           <button class="btn btn-primary" id="reportBtn" type="submit">Get my free report</button>
           <p class="fb-status" id="reportStatus" role="status" aria-live="polite"></p>
