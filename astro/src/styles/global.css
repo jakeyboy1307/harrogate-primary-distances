@@ -460,6 +460,16 @@ body.panel-open { overflow: hidden; }
 .plan-check { padding: 28px; background: var(--cobalt); color: #fff; border-radius: 18px; display: grid; gap: 18px; }
 .plan-check h2 { font-size: 28px; line-height: 1.15; }
 .plan-check .check { font-size: 16px; line-height: 1.45; }
+/* the strategy report offer on /plan/: a sticky-note yellow card under the plan check */
+.report-card { position: relative; margin-top: 20px; padding: 24px; background: var(--sticky-soft); border: 2.5px solid var(--ink); border-radius: 18px; box-shadow: 4px 4px 0 var(--ink); }
+.report-card form, .report-done { display: grid; gap: 14px; }
+.report-card h2 { font-size: 26px; line-height: 1.15; padding-right: 56px; }
+.report-tag { position: absolute; top: -12px; right: 18px; padding: 4px 12px; background: var(--sticky); border: 2px solid var(--ink); border-radius: 999px; font-weight: 700; font-size: 14px; transform: rotate(4deg); }
+.report-intro { font-size: 16px; line-height: 1.5; color: var(--muted); }
+.report-tick { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; line-height: 1.4; cursor: pointer; }
+.report-tick input { width: 20px; height: 20px; margin: 0; flex-shrink: 0; accent-color: var(--cobalt); }
+.report-card .btn { justify-self: start; }
+.report-done p { font-size: 16px; line-height: 1.5; color: var(--muted); }
 .pool { display: grid; gap: 4px; margin-top: 28px; }
 .pool-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; padding-bottom: 8px; }
 .pool-head h2 { font-size: 24px; }

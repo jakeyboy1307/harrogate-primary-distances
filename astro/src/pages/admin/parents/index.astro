@@ -1,0 +1,83 @@
+---
+// Parents who asked for a school strategy report on /plan/ (worker/reports.js), newest first. Each email address is
+// only for their report and the two reminders they ticked; nothing else. Everything is deleted on 1 August 2027.
+import Admin from '../../../layouts/Admin.astro';
+---
+<Admin title="Parents" active="parents">
+  <p class="adm-note">Parents who asked for a strategy report. Their address is only for the report and, if they ticked the box, a reminder a week before forms close and one on offer day. Nothing else may be sent to them. Everything here is deleted on 1 August 2027.</p>
+  <section class="adm-stats" aria-label="Totals" style="margin:16px 0">
+    <div class="adm-card adm-stat"><span>Reports</span><b id="nReports">–</b></div>
+    <div class="adm-card adm-stat"><span>Parents</span><b id="nParents">–</b></div>
+    <div class="adm-card adm-stat"><span>Want reminders</span><b id="nReminders">–</b></div>
+  </section>
+  <div class="adm-bar">
+    <input type="search" id="q" placeholder="Search email or area" aria-label="Search" />
+    <span class="grow"></span>
+    <button type="button" class="btn btn-sm" id="csv">Download as a spreadsheet</button>
+  </div>
+  <div class="adm-table-wrap">
+    <table class="adm-table">
+      <thead><tr><th>Asked</th><th>Email</th><th>Area</th><th class="r">Schools</th><th>Reminders</th><th></th></tr></thead>
+      <tbody id="rows"><tr><td colspan="6" class="adm-empty">Loading…</td></tr></tbody>
+    </table>
+  </div>
+</Admin>
+
+<script>
+  import { api, confirmAction, day, esc, toast } from '../../../lib/admin';
+  interface Row { id: number; email: string; reminders: boolean; area: string | null; council: string | null; schools: number; emailed: boolean;
+    sentClose: string | null; sentOffer: string | null; stopped: string | null; created: string }
+  let all: Row[] = [];
+  const q = document.getElementById('q') as HTMLInputElement;
+  const reminderText = (r: Row) => r.stopped ? 'Stopped' : !r.reminders ? 'No'
+    : r.sentOffer ? 'Both sent' : r.sentClose ? 'First sent' : 'Yes';
+
+  function render() {
+    const term = q.value.trim().toLowerCase();
+    const list = all.filter((r) => !term || r.email.toLowerCase().includes(term) || (r.area ?? '').toLowerCase().includes(term) || (r.council ?? '').toLowerCase().includes(term));
+    const emails = new Set(all.map((r) => r.email.toLowerCase()));
+    document.getElementById('nReports')!.textContent = String(all.length);
+    document.getElementById('nParents')!.textContent = String(emails.size);
+    document.getElementById('nReminders')!.textContent = String(new Set(all.filter((r) => r.reminders && !r.stopped).map((r) => r.email.toLowerCase())).size);
+    document.getElementById('rows')!.innerHTML = list.length ? list.map((r) => `<tr>
+      <td class="sub">${day(r.created)}</td>
+      <td>${esc(r.email)}${r.emailed ? '' : ' <span class="pill-s close">Email not sent</span>'}</td>
+      <td>${esc([r.area, r.council].filter(Boolean).join(', ') || '–')}</td>
+      <td class="r">${r.schools}</td>
+      <td><span class="pill-s ${r.stopped ? 'none' : r.reminders ? 'good' : 'none'}">${reminderText(r)}</span></td>
+      <td class="r"><button type="button" class="btn-link bad" data-del="${r.id}">Delete</button></td></tr>`).join('')
+      : `<tr><td colspan="6" class="adm-empty">${all.length ? 'Nothing matches that search.' : 'No reports yet. They come from the form on the My plan page.'}</td></tr>`;
+  }
+  const load = () => api<Row[]>('reports').then((rows) => { all = rows; render(); }).catch((e) => toast(e.message, true));
+  q.addEventListener('input', render);
+  document.getElementById('rows')!.addEventListener('click', async (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-del]');
+    if (!b) return;
+    const r = all.find((x) => x.id === +b.dataset.del!)!;
+    if (!(await confirmAction(`Delete everything held for ${r.email}, including all their reports? Their report links will stop working. This can’t be undone.`, 'Delete'))) return;
+    await api(`reports/${r.id}`, { method: 'DELETE' }).catch((err) => toast(err.message, true));
+    toast('Deleted.');
+    load();
+  });
+  // a CSV file, for a spreadsheet: one row per report
+  document.getElementById('csv')!.addEventListener('click', () => {
+    const cell = (v: unknown) => { const s = String(v ?? ''); return /[",\n]/.test(s) || /^[=+\-@]/.test(s) ? `"${s.replace(/^([=+\-@])/, "'$1").replace(/"/g, '""')}"` : s; };
+    const lines = [['Asked', 'Email', 'Area', 'Council', 'Schools', 'Reminders', 'Report emailed'].join(','),
+      ...all.map((r) => [r.created.slice(0, 10), r.email, r.area, r.council, r.schools, reminderText(r), r.emailed ? 'Yes' : 'No'].map(cell).join(','))];
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
+    a.download = `parents-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+  load();
+</script>
+
+<style is:global>
+  /* the same count tiles as the dashboard */
+  .adm-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; }
+  .adm-stat { display: grid; gap: 6px; }
+  .adm-stat span { font-size: 14px; font-weight: 600; color: var(--muted); }
+  .adm-stat b { font: 700 32px/1 var(--display); color: var(--ink); }
+  .adm-table .r { text-align: right; font-variant-numeric: tabular-nums; }
+</style>
