@@ -38,9 +38,9 @@ const aboutSchema = { '@context': 'https://schema.org', '@type': 'FAQPage', main
 
   <!-- ONBOARDING -->
   <section class="onboard wrap" id="onboard">
-    <!-- the headline and the form side by side, how it works in a row beneath, all before the fold on a laptop;
+    <!-- the headline, the form beneath it, then how it works, all before the fold on a laptop;
          the example postcodes come after -->
-    <h1 class="hero-title">See your child’s chances at every primary school near you</h1>
+    <h1 class="hero-title">Can your child get into your local school?</h1>
     <form class="pc-form hero-form" id="pcForm" novalidate>
       <label class="label" for="pc">Your postcode</label>
       <div class="pc-row">
@@ -229,16 +229,23 @@ const aboutSchema = { '@context': 'https://schema.org', '@type': 'FAQPage', main
   .pc-go svg { transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
   .pc-go:disabled { opacity: 0.7; cursor: progress; }
   @media (max-width: 760px) { .pc-go { height: 60px; margin-top: 16px; } }
-  /* hero: the headline and the form side by side, how it works in a row beneath */
-  .onboard { grid-template-columns: minmax(0, 1fr) minmax(0, 520px); grid-template-areas: "title form" "how how" "ex ex" "cov cov"; column-gap: 64px; row-gap: 16px; padding-top: 32px; padding-bottom: 64px; }
-  .hero-title { grid-area: title; align-self: center; font-size: 64px; line-height: 1.05; max-width: 680px; }
-  .hero-form { grid-area: form; align-self: center; margin-top: 0; padding: 24px; background: var(--pale); border-radius: 20px; }
+  /* hero: the headline, the form beneath it, then how it works */
+  .onboard { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "form" "how" "ex" "cov"; row-gap: 24px; padding-top: 40px; padding-bottom: 64px; }
+  .hero-title { grid-area: title; font-size: 64px; line-height: 1.05; }
+  /* the form, wide: postcode and location on one row, then distance, years and the button */
+  .hero-form { grid-area: form; margin-top: 0; padding: 24px; background: var(--pale); border-radius: 20px;
+    grid-template-columns: minmax(0, 480px) auto minmax(0, 1fr); grid-template-areas: "label label ." "input locate ." "status status status" "options options go"; column-gap: 24px; row-gap: 8px; align-items: center; }
+  .hero-form .label { grid-area: label; }
+  .hero-form .pc-row { grid-area: input; }
+  .hero-form .locate { grid-area: locate; margin-top: 0; }
+  .hero-form .status { grid-area: status; }
+  .hero-form .status:empty { display: none; }
+  .hero-form .options { grid-area: options; flex-wrap: nowrap; gap: 32px; margin-top: 12px; }
   .hero-form .pc-input { height: 56px; font-size: 22px; }
-  .hero-form .pc-go { height: 56px; margin-top: 16px; }
-  .hero-form .options { gap: 16px 32px; }
-  .onboard .examples { grid-area: ex; margin-top: 8px; padding-top: 0; border-top: 0; }
+  .hero-form .pc-go { grid-area: go; justify-self: end; align-self: end; width: auto; height: 56px; margin-top: 0; padding: 0 32px; }
+  .onboard .examples { grid-area: ex; margin-top: 0; padding-top: 0; border-top: 0; }
   .onboard .coverage { grid-area: cov; margin-top: 0; max-width: 760px; }
-  .hero-how { grid-area: how; display: grid; gap: 8px; margin-top: 8px; }
+  .hero-how { grid-area: how; display: grid; gap: 8px; }
   .hero-how h2 { font-size: 28px; transform: rotate(-2deg); transform-origin: left; letter-spacing: 0; }
   .hw-steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
   .hw-step { container-type: inline-size; padding: 8px; background: #fff; border: 2px solid var(--ink); border-radius: 16px; }
@@ -264,9 +271,12 @@ const aboutSchema = { '@context': 'https://schema.org', '@type': 'FAQPage', main
     .hw-vis .mock-pc { width: 104px; } .hw-vis .mock-map { width: 116px; } .hw-vis .mock-rows { width: 110px; }
     .hw-vis .mock-row { padding: 2px 4px; }
   }
+  /* narrower screens: the form stacks, the button full width at the end */
   @media (max-width: 1100px) {
-    .onboard { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "form" "how" "ex" "cov"; }
-    .hero-form { max-width: 560px; }
+    .hero-form { max-width: 560px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "label" "input" "locate" "status" "options" "go"; }
+    .hero-form .locate { justify-self: start; }
+    .hero-form .options { flex-wrap: wrap; gap: 16px 32px; margin-top: 8px; }
+    .hero-form .pc-go { justify-self: stretch; width: 100%; margin-top: 16px; }
   }
   @media (max-width: 900px) { .hw-steps { grid-template-columns: minmax(0, 1fr); max-width: 560px; } }
   @media (max-width: 760px) { .hero-title { font-size: 40px; } .hero-form { padding: 16px; } .onboard { padding-top: 16px; } }
