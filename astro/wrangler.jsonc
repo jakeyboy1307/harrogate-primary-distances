@@ -29,7 +29,7 @@
   // ADMIN_EMAILS: who may use /admin, after signing in with Cloudflare Access (see worker/auth.js).
   // ACCESS_*: the Zero Trust team and the "School Checker admin" Access application's Audience (AUD) Tag,
   // used to check the signed login token (Zero Trust > Access controls > Applications > Additional settings).
-  "vars": { "ENVIRONMENT": "production", "REPORTS_ON": "no", "REPORTS_FROM": "Yorkshire School Checker <reports@mail.yorkshireschoolchecker.co.uk>", "ADMIN_EMAILS": "jake.adams1307@gmail.com", "ACCESS_TEAM_DOMAIN": "https://mute-meadow-7209.cloudflareaccess.com", "ACCESS_AUD": "69371ae8437b5636cd859063490a7c352b88b417af07c1a3a044ba9dc30bfef1" },
+  "vars": { "ENVIRONMENT": "production", "REPORTS_ON": "yes", "REPORTS_FROM": "Yorkshire School Checker <reports@mail.yorkshireschoolchecker.co.uk>", "ADMIN_EMAILS": "jake.adams1307@gmail.com", "ACCESS_TEAM_DOMAIN": "https://mute-meadow-7209.cloudflareaccess.com", "ACCESS_AUD": "69371ae8437b5636cd859063490a7c352b88b417af07c1a3a044ba9dc30bfef1" },
   // only for `wrangler dev`: pretend Access signed this email in, so the admin can be tested locally
   "access": { "dev": { "aud": "local-dev", "identity": { "email": "jake.adams1307@gmail.com" } } },
   // branch builds publish a preview link with "npx wrangler preview" (Preview settings in Cloudflare).
