@@ -68,6 +68,22 @@ const tiles = [
   <section class="adm-card"><h3 class="dash-h3">Where visits came from</h3>
     <p class="adm-note">Counted once when someone arrives from another site: its name, or the tag on a link we handed out (<code>?from=nursery-flyer</code>). “Direct” is typed or bookmarked, or an app that doesn’t say, such as WhatsApp or email. Counting started on 11 November 2026.</p>
     <div class="adm-table-wrap flat"><table class="adm-table"><thead><tr><th>Source</th><th class="r">Arrivals</th><th class="r">Share</th></tr></thead><tbody id="sourceRows"></tbody></table></div></section>
+
+  <section class="adm-card" id="own">
+    <h3 class="dash-h3">Your own visits</h3>
+    <p class="adm-note">These numbers are meant to be real parents only, so your visits are left out in two ways:</p>
+    <ul class="own-list">
+      <li><b>This browser</b> <span class="pill-s good">Not counted</span><br /><span class="sub">Any browser that has opened the admin is skipped from then on. Open the admin once on your phone and any other device you use.</span></li>
+      <li><b>This connection</b> <span id="ownState" class="pill-s none">Checking…</span><br /><span class="sub" id="ownNet"></span>
+        <div class="own-add" id="ownAdd" hidden>
+          <input id="ownLabel" type="text" maxlength="60" placeholder="Name it, e.g. Home wifi" aria-label="A name for this connection" />
+          <button type="button" class="btn btn-sm btn-dark" id="ownBtn">Don’t count this connection</button>
+        </div>
+      </li>
+    </ul>
+    <p class="adm-note">A connection covers every device on it: your phone on home wifi, private windows, a partner’s laptop. Phones on mobile data change address all the time, so for those the browser check above is what works. If your broadband address changes, this will say “Counted” again; add it once more.</p>
+    <div class="adm-table-wrap flat" id="ownTable" hidden><table class="adm-table"><thead><tr><th>Connection</th><th>Address</th><th>Added</th><th></th></tr></thead><tbody id="ownRows"></tbody></table></div>
+  </section>
 </Admin>
 
 <script>
@@ -175,6 +191,33 @@ const tiles = [
     load(`from=${fromEl.value}&to=${toEl.value}`).catch((e) => toast(e.message, true));
   });
 
+  // Your own visits: the connection this page was loaded from, and the ones already left out (worker/networks.js)
+  interface Nets { current: string | null; counted: boolean; list: { net: string; label: string | null; created: string }[] }
+  function showNets(n: Nets) {
+    const state = document.getElementById('ownState')!;
+    state.textContent = n.counted ? 'Counted' : 'Not counted';
+    state.className = `pill-s ${n.counted ? 'close' : 'good'}`;
+    document.getElementById('ownNet')!.textContent = n.current
+      ? `You’re on ${n.current}.${n.counted ? ' Visits from it are counted at the moment.' : ' Visits from it aren’t counted.'}`
+      : 'Couldn’t tell which connection you’re on.';
+    document.getElementById('ownAdd')!.hidden = !n.counted || !n.current;
+    document.getElementById('ownTable')!.hidden = !n.list.length;
+    document.getElementById('ownRows')!.innerHTML = n.list.map((r) => `<tr>
+      <td>${esc(r.label ?? 'Unnamed')}${r.net === n.current ? ' <span class="sub">(you’re on it now)</span>' : ''}</td>
+      <td class="sub">${esc(r.net)}</td><td class="sub">${day(r.created)}</td>
+      <td class="r"><button type="button" class="btn-link bad" data-net="${esc(r.net)}">Count it again</button></td></tr>`).join('');
+  }
+  const nets = (body?: object) => api<Nets>('networks', body ? { body } : {}).then(showNets).catch((e) => toast(e.message, true));
+  document.getElementById('ownBtn')!.addEventListener('click', async () => {
+    await nets({ add: true, label: (document.getElementById('ownLabel') as HTMLInputElement).value });
+    toast('Visits from this connection won’t be counted.');
+  });
+  document.getElementById('ownRows')!.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-net]');
+    if (b) nets({ remove: b.dataset.net });
+  });
+  nets();
+
   api<Record<string, number>>('summary').then((n) => {
     document.querySelectorAll<HTMLElement>('[data-now]').forEach((el) => (el.textContent = String(n[el.dataset.now!] ?? 0)));
   }).catch(() => {});
@@ -212,5 +255,10 @@ const tiles = [
   .bar-col:hover i { background: var(--ink); }
   .bars-axis { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted-2); margin-top: 6px; }
   .bars-tip { position: absolute; top: -6px; padding: 4px 9px; border-radius: 8px; background: var(--ink); color: #fff; font-size: 12px; font-weight: 600; white-space: nowrap; pointer-events: none; }
+  .own-list { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 14px; }
+  .own-list li { padding: 12px 14px; border: 1.5px solid var(--line-2); border-radius: 12px; }
+  .own-list .sub { color: var(--muted); font-size: 14px; }
+  .own-add { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .own-add input { font: 500 14px var(--body); padding: 6px 10px; border: 1.5px solid var(--line-2); border-radius: 10px; min-width: 220px; }
   @media (max-width: 960px) { .dash-two { grid-template-columns: 1fr; } }
 </style>

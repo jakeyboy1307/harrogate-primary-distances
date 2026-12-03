@@ -8,6 +8,7 @@
 // The live site and previews use separate databases (see wrangler.jsonc), so preview data never shows live.
 
 import { adminApi } from './admin.js';
+import { network, ownNetworks } from './networks.js';
 import { adminEmail } from './auth.js';
 import { AREAS } from '../src/lib/specs.ts';
 
@@ -41,7 +42,8 @@ async function sponsors(env) {
 }
 
 // POST /api/hit: counts from the site's pages (src/lib/track.ts), added to daily totals. No cookies, no IP
-// addresses, nothing about a person: just "this page was viewed n times today".
+// addresses, nothing about a person: just "this page was viewed n times today". Visits from the owner's own
+// connections (worker/networks.js, set from the admin dashboard) aren't counted.
 const SPOT_KEYS = 'uniform|profile|nearby|results|plan|area|pagesponsor';
 const HIT_KEYS = {
   page: /^(404|\/[a-z0-9\-\/]{0,80})$/,
@@ -64,6 +66,8 @@ async function hit(request, env) {
   const events = (Array.isArray(body?.e) ? body.e : []).slice(0, 40).filter((x) =>
     Array.isArray(x) && HIT_KEYS[x[0]]?.test(String(x[1])) && Number.isInteger(x[2]) && x[2] > 0 && x[2] <= 20);
   if (!events.length) return new Response(null, { status: 204 });
+  const net = network(request);
+  if (net && (await ownNetworks(env)).has(net)) return new Response(null, { status: 204 });
   const day = today();
   const add = env.DB.prepare('INSERT INTO daily_counts (day, kind, key, n) VALUES (?, ?, ?, ?) ON CONFLICT (day, kind, key) DO UPDATE SET n = n + excluded.n');
   await env.DB.batch(events.map(([kind, key, n]) => add.bind(day, kind, String(key), n)));
