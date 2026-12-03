@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import Faqs from '../components/Faqs.astro';
 import { url } from '../lib/url';
 import { COUNCILS, placesGo } from '../lib/engine';
 import { AREA_INFO, COVERED, NY_PLACES } from '../lib/specs';
@@ -11,22 +12,37 @@ const ext = (href: string, text: string) => `<a href="${href}" target="_blank" r
 const DFE = 'https://explore-education-statistics.service.gov.uk/find-statistics/primary-and-secondary-school-applications-and-offers';
 // Where each council's figures and catchments come from (the README's Sources list, in parents' words).
 // Keep in step with the README when a council's sources change.
-const councilSources: [string, string][] = [
-  ['Barnsley', `${ext('https://www.barnsley.gov.uk/services/schools-and-education/school-admissions-and-transfers/primary-school-places/', 'Barnsley Council’s guides for parents')}, 2024 to 2026 entry: every full school’s last distance and how its places were shared out. Barnsley’s primary schools have no catchments.`],
-  ['Bradford', `${ext('https://www.bradford.gov.uk/media/dy1lr1hm/applying-for-a-primary-school-detailed-guide-for-september-2027.pdf', 'Bradford Council’s primary guides')} for 2023 and 2026, and the national first-choice figures for 2024 and 2025. Priority areas from the ${ext('https://bso.bradford.gov.uk/content/admissions/priority-areas', 'council’s priority area maps')}.`],
-  ['Calderdale', `${ext('https://dataworks.calderdale.gov.uk/dataset/vq9q6', 'Calderdale Council’s primary preferences and allocations')}, 2023 to 2026 entry: places, preferences and the furthest child offered a place at full schools. Calderdale’s primary schools have no catchments.`],
-  ['Doncaster', `The national first-choice figures, as City of Doncaster Council publishes no cut-off distances. Catchments from the ${ext('https://maps.doncaster.gov.uk/portal/apps/experiencebuilder/experience/?id=862cc0a6abb244928a1c5ca0462d6f8e', 'council’s catchment finder')}.`],
-  ['East Riding', `East Riding of Yorkshire Council’s summaries of primary school allocations, 2024 to 2026 entry, and catchments from the ${ext(COUNCILS['East Riding of Yorkshire'].catchMap, 'council’s catchment finder')}.`],
-  ['Hull', `${ext('https://www.hull.gov.uk/applications-transfers/primary-school-applications', 'Hull City Council’s guide to primary admissions')}: each school’s places and how the latest year’s went. Its ${ext(COUNCILS['Kingston upon Hull, City of'].catchMap, 'catchment map')} is a scanned picture, so we can’t check your address against it.`],
-  ['Kirklees', `${ext('https://www.kirklees.gov.uk/beta/admissions/pdf/reception-by-preference-and-criteria-26.pdf', 'Kirklees Council’s Reception allocations by preference and criteria')}, 2023 to 2026 entry. Priority admission areas from the ${ext(COUNCILS.Kirklees.catchMap, 'council’s public map')}.`],
-  ['Leeds', `Leeds City Council’s cut-off distances, 2024 to 2026 entry, ${ext('https://datamillnorth.org/dataset/primary-school-allocations', 'Data Mill North’s primary school allocations')} for 2023, and the council’s primary catchment maps for 2026 admissions.`],
-  ['Middlesbrough', `${ext('https://www.middlesbrough.gov.uk/schools-and-education/school-admissions/school-admissions-allocation-statistics/', 'Middlesbrough Council’s school admission statistics')}, 2023 to 2026 entry. Its ${ext(COUNCILS.Middlesbrough.catchMap, 'admission zones')} are only a PDF map, so we can’t check your address against them.`],
-  ['North Yorkshire', `${ext('https://hub.datanorthyorkshire.org/dataset/school-admissions-2026-2027-yearly-statistics-primary-and-secondary-school', 'North Yorkshire Council’s admissions statistics')}, 2023 to 2026 entry, for ${NY_PLACES} and the villages round York. Catchments from the ${ext(ny.catchMap, 'council’s school maps')}, updated September 2025, which it publishes for reference only.`],
-  ['Redcar and Cleveland', `The national first-choice figures, as Redcar and Cleveland Council publishes no figures on who got in and no maps of its admission zones.`],
-  ['Rotherham', `${ext('https://www.rotherham.gov.uk/downloads/download/728/primary-application-booklet', 'Rotherham Council’s primary application booklet')} for how 2026’s places went, and the national first-choice figures. Its catchments are only pictures on ${ext(COUNCILS.Rotherham.catchMap, 'the council’s web map')}, so we can’t check your address against them.`],
-  ['Sheffield', `${ext('https://www.sheffield.gov.uk/sites/default/files/2026-04/oversubscribed_infant_and_primary_schools_2026.pdf', 'Sheffield City Council’s oversubscribed schools lists')}, 2024 to 2026 entry: the last child’s distance and refusals at each full school. Catchments from the ${ext('https://sheffieldcitycouncil.cloud.esriuk.com/server/rest/services/AGOL/OpenData/FeatureServer/1', 'council’s open data')}.`],
-  ['Wakefield', `${ext('https://www.wakefield.gov.uk/media/43xpw5x4/primaryguide-27-28.docx', 'Wakefield Council’s Primary Guide for Parents')} for how 2026’s places went, and the national first-choice figures. Its catchments are only an ${ext(COUNCILS.Wakefield.catchMap, 'address search')}, so we can’t check your address against them.`],
-  ['York', `${ext('https://data.yorkopendata.org/dataset/pupil-level-outcome-summary-primary', 'City of York Council’s anonymised list of every Reception applicant')} for 2022, 2023, 2025 and 2026 entry (its 2024 list is incomplete, so we leave that year out), and its ${ext(cyc.catchMap, 'primary schools map')} for catchments.`],
+// What each council's row says at a glance: whose figures on who got in, and whether we can check an address against
+// its catchments (from engine.ts: noCatch means it has none or few, mapData false means we have no map to check).
+type Figures = 'own' | 'both' | 'national';
+const FIGURES: Record<Figures, [string, string]> = {
+  own: ['Council’s own figures', 'v-in'],
+  both: ['Council and national figures', 'v-all'],
+  national: ['National figures only', 'v-edge'],
+};
+const catchTag = (key: string): [string, string] => {
+  const c = COUNCILS[key];
+  if (c.noCatch && c.mapData === false) return ['No catchments', 'v-na'];
+  if (c.mapData === false) return ['Can’t check your address', 'v-edge'];
+  if (c.noCatch) return ['Some priority areas, checked', 'v-in'];
+  return ['Catchments checked for you', 'v-in'];
+};
+const councilSources: [string, string, Figures, string][] = [
+  ['Barnsley', 'Barnsley', 'own', `${ext('https://www.barnsley.gov.uk/services/schools-and-education/school-admissions-and-transfers/primary-school-places/', 'Barnsley Council’s guides for parents')}, 2024 to 2026 entry: every full school’s last distance and how its places were shared out. Barnsley’s primary schools have no catchments.`],
+  ['Bradford', 'Bradford', 'both', `${ext('https://www.bradford.gov.uk/media/dy1lr1hm/applying-for-a-primary-school-detailed-guide-for-september-2027.pdf', 'Bradford Council’s primary guides')} for 2023 and 2026, and the national first-choice figures for 2024 and 2025. Priority areas from the ${ext('https://bso.bradford.gov.uk/content/admissions/priority-areas', 'council’s priority area maps')}.`],
+  ['Calderdale', 'Calderdale', 'own', `${ext('https://dataworks.calderdale.gov.uk/dataset/vq9q6', 'Calderdale Council’s primary preferences and allocations')}, 2023 to 2026 entry: places, preferences and the furthest child offered a place at full schools. Calderdale’s primary schools have no catchments.`],
+  ['Doncaster', 'Doncaster', 'national', `The national first-choice figures, as City of Doncaster Council publishes no cut-off distances. Catchments from the ${ext('https://maps.doncaster.gov.uk/portal/apps/experiencebuilder/experience/?id=862cc0a6abb244928a1c5ca0462d6f8e', 'council’s catchment finder')}.`],
+  ['East Riding', 'East Riding of Yorkshire', 'own', `East Riding of Yorkshire Council’s summaries of primary school allocations, 2024 to 2026 entry, and catchments from the ${ext(COUNCILS['East Riding of Yorkshire'].catchMap, 'council’s catchment finder')}.`],
+  ['Hull', 'Kingston upon Hull, City of', 'own', `${ext('https://www.hull.gov.uk/applications-transfers/primary-school-applications', 'Hull City Council’s guide to primary admissions')}: each school’s places and how the latest year’s went. Its ${ext(COUNCILS['Kingston upon Hull, City of'].catchMap, 'catchment map')} is a scanned picture, so we can’t check your address against it.`],
+  ['Kirklees', 'Kirklees', 'own', `${ext('https://www.kirklees.gov.uk/beta/admissions/pdf/reception-by-preference-and-criteria-26.pdf', 'Kirklees Council’s Reception allocations by preference and criteria')}, 2023 to 2026 entry. Priority admission areas from the ${ext(COUNCILS.Kirklees.catchMap, 'council’s public map')}.`],
+  ['Leeds', 'Leeds', 'own', `Leeds City Council’s cut-off distances, 2024 to 2026 entry, ${ext('https://datamillnorth.org/dataset/primary-school-allocations', 'Data Mill North’s primary school allocations')} for 2023, and the council’s primary catchment maps for 2026 admissions.`],
+  ['Middlesbrough', 'Middlesbrough', 'own', `${ext('https://www.middlesbrough.gov.uk/schools-and-education/school-admissions/school-admissions-allocation-statistics/', 'Middlesbrough Council’s school admission statistics')}, 2023 to 2026 entry. Its ${ext(COUNCILS.Middlesbrough.catchMap, 'admission zones')} are only a PDF map, so we can’t check your address against them.`],
+  ['North Yorkshire', 'North Yorkshire', 'own', `${ext('https://hub.datanorthyorkshire.org/dataset/school-admissions-2026-2027-yearly-statistics-primary-and-secondary-school', 'North Yorkshire Council’s admissions statistics')}, 2023 to 2026 entry, for ${NY_PLACES} and the villages round York. Catchments from the ${ext(ny.catchMap, 'council’s school maps')}, updated September 2025, which it publishes for reference only.`],
+  ['Redcar and Cleveland', 'Redcar and Cleveland', 'national', `The national first-choice figures, as Redcar and Cleveland Council publishes no figures on who got in and no maps of its admission zones.`],
+  ['Rotherham', 'Rotherham', 'both', `${ext('https://www.rotherham.gov.uk/downloads/download/728/primary-application-booklet', 'Rotherham Council’s primary application booklet')} for how 2026’s places went, and the national first-choice figures. Its catchments are only pictures on ${ext(COUNCILS.Rotherham.catchMap, 'the council’s web map')}, so we can’t check your address against them.`],
+  ['Sheffield', 'Sheffield', 'own', `${ext('https://www.sheffield.gov.uk/sites/default/files/2026-04/oversubscribed_infant_and_primary_schools_2026.pdf', 'Sheffield City Council’s oversubscribed schools lists')}, 2024 to 2026 entry: the last child’s distance and refusals at each full school. Catchments from the ${ext('https://sheffieldcitycouncil.cloud.esriuk.com/server/rest/services/AGOL/OpenData/FeatureServer/1', 'council’s open data')}.`],
+  ['Wakefield', 'Wakefield', 'both', `${ext('https://www.wakefield.gov.uk/media/43xpw5x4/primaryguide-27-28.docx', 'Wakefield Council’s Primary Guide for Parents')} for how 2026’s places went, and the national first-choice figures. Its catchments are only an ${ext(COUNCILS.Wakefield.catchMap, 'address search')}, so we can’t check your address against them.`],
+  ['York', 'York', 'own', `${ext('https://data.yorkopendata.org/dataset/pupil-level-outcome-summary-primary', 'City of York Council’s anonymised list of every Reception applicant')} for 2022, 2023, 2025 and 2026 entry (its 2024 list is incomplete, so we leave that year out), and its ${ext(cyc.catchMap, 'primary schools map')} for catchments.`],
 ];
 const everywhere: [string, string][] = [
   ['National first-choice figures', `The Department for Education’s ${ext(DFE, 'applications and offers')} for every school in England: how many families put each school first and how many of them got it. We use them where a council publishes nothing on who got the last place.`],
@@ -34,14 +50,17 @@ const everywhere: [string, string][] = [
   ['Ofsted', 'Ofsted management information as at 30 September 2026, including the new report cards, which rate each area rather than giving one grade.'],
   ['School details', 'Locations, school types and websites from Get Information about Schools, the government’s register. Phone numbers from the same register, and emails from each school’s own website.'],
 ];
-// the catchment questions in section 1, for search engines
-const faqSchema = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: [
+// Section 1's questions: shown as an accordion, and the same answers (without their links) for search engines
+const catchFaqs: [string, string][] = [
   ['How do school catchment areas work?', 'A catchment area is the patch of streets a council links to a school. Children who live inside it get priority for its Reception places, ahead of most children from outside it. Children in care always come first, and inside each group brothers and sisters of pupils go first, then whoever lives nearest.'],
-  ['What is my catchment school?', 'It’s the school whose catchment area your home is in. The council draws the lines, so your catchment school isn’t always the nearest one. A few homes sit in two catchments, and a few in none.'],
-  ['What is my school catchment area?', 'Put your postcode into the Yorkshire School Checker. It tells you which catchment you’re in and your chances at every primary school nearby, using the councils’ own catchment maps.'],
-  ['Is there a school catchment area map?', `Yes, most councils publish one: North Yorkshire Council’s covers every school in the county, including ${NY_PLACES}, City of York Council publishes a primary schools map, and Leeds, Sheffield, Kirklees, Doncaster and the East Riding have their own. A few councils, such as Calderdale, Barnsley and most of Bradford, have no catchments at all.`],
-  ['Does living in the catchment guarantee a place?', 'No. It puts you near the front of the queue, but a popular school can fill up with catchment children alone.'],
-].map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) };
+  ['What is my catchment school?', 'It’s the school whose catchment area your home is in. The council draws the lines, not the map distance, so your catchment school isn’t always the nearest one. A few homes sit in two catchments, and a few in none.'],
+  ['What is my school catchment area?', `Put your postcode into the <a href="${url('')}">school catchment checker</a>. It tells you which catchment you’re in and your chances at every primary school nearby, using the councils’ own catchment maps.`],
+  ['Is there a school catchment area map?', `Yes, from each council that has catchments: ${ext(ny.catchMap, 'North Yorkshire Council’s map')} for ${NY_PLACES} and the rest of the county, ${ext(cyc.catchMap, 'City of York Council’s primary schools map')} for York, and each council’s own, linked from <a href="#sources">where our numbers come from</a>. Calderdale, Barnsley and most of Bradford have no catchments at all. Use the maps to check your exact address if you’re near a boundary.`],
+  ['Does living in the catchment guarantee a place?', 'No. It puts you near the front of the queue, but a popular school can fill up with catchment children alone. The year by year figures on each school’s page show whether that has happened.'],
+];
+const faqSchema = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: catchFaqs.map(([q, a]) => (
+  { '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a.replace(/<[^>]+>/g, '') } })) };
+const areas = Object.values(AREA_INFO).sort((a, b) => a.short.localeCompare(b.short));
 // Coppice Valley's real last-place distances (miles) from the council's figures, against a home 0.75 miles away
 const MAXMI = 1.5, YOU = 0.75;
 const bars = [[2026, 1.22], [2025, 0.68], [2024, 0.81], [2023, 0.64]] as const;
@@ -80,14 +99,50 @@ const phrases = [
 
   <section class="how-sec wrap" id="catchment">
     <h2>1. What is a school catchment area?</h2>
-    <p class="intro">A catchment area is the patch of streets a council links to a school. Most community and voluntary controlled primary schools in {COVERED} have one. Children who live inside it get priority for that school’s Reception places, ahead of most children from outside it.</p>
-    <div class="sources">
-      <div><h3>What is my catchment school?</h3><p>It’s the school whose catchment area your home is in. The council draws the lines, not the map distance, so your catchment school isn’t always the nearest one. A few homes sit in two catchments, and a few in none.</p></div>
-      <div><h3>What is my school catchment area?</h3><p>Put your postcode into the <a href={url('')}>school catchment checker</a>. It tells you which catchment you’re in and your chances at every primary school nearby, using the councils’ own catchment maps.</p></div>
-      <div><h3>Is there a school catchment area map?</h3><p>Yes, from each council that has catchments: <a href={ny.catchMap} target="_blank" rel="noopener">North Yorkshire Council’s map</a> for {NY_PLACES} and the rest of the county, <a href={cyc.catchMap} target="_blank" rel="noopener">City of York Council’s primary schools map</a> for York, and each council’s own, linked from <a href="#sources">where our numbers come from</a>. Use them to check your exact address if you’re near a boundary.</p></div>
-      <div><h3>Does living in the catchment guarantee a place?</h3><p>No. It puts you near the front of the queue, but a popular school can fill up with catchment children alone. The year by year figures on each school’s page show whether that has happened.</p></div>
+    <p class="intro">The patch of streets a council links to a school. Live inside it and you’re near the front of the queue for its Reception places.</p>
+    <div class="cm">
+      <figure class="cm-map">
+        <svg viewBox="0 0 560 360" role="img" aria-label="A map: a school inside a dashed catchment line. Homes inside the line get priority. A home just outside it, nearer the school than some inside, doesn't.">
+          <g class="cm-streets"><path d="M0 70 H560 M0 190 H560 M0 300 H560 M110 0 V360 M260 0 V360 M420 0 V360" /></g>
+          <path class="cm-zone" d="M64 118 C 70 48, 210 28, 300 52 C 390 74, 452 96, 440 176 C 430 250, 380 318, 268 316 C 160 314, 84 300, 66 232 C 56 196, 60 156, 64 118 Z" />
+          <text class="cm-label" x="86" y="104">catchment</text>
+          <g class="cm-school" transform="translate(236 150)">
+            <path d="M0 26 L28 6 L56 26 V64 H0 Z" /><rect x="22" y="40" width="12" height="24" /><path class="cm-flag" d="M28 6 V-16 L44 -11 L28 -6" />
+          </g>
+          <text class="cm-name" x="264" y="236">School</text>
+          <g class="cm-in">
+            <path transform="translate(130 140)" d="M0 12 L12 2 L24 12 V28 H0 Z" />
+            <path transform="translate(156 236)" d="M0 12 L12 2 L24 12 V28 H0 Z" />
+            <path transform="translate(352 120)" d="M0 12 L12 2 L24 12 V28 H0 Z" />
+            <path transform="translate(330 252)" d="M0 12 L12 2 L24 12 V28 H0 Z" />
+          </g>
+          <g class="cm-out">
+            <path transform="translate(482 150)" d="M0 12 L12 2 L24 12 V28 H0 Z" />
+            <path transform="translate(26 312)" d="M0 12 L12 2 L24 12 V28 H0 Z" />
+            <path transform="translate(500 22)" d="M0 12 L12 2 L24 12 V28 H0 Z" />
+          </g>
+          <path class="cm-near" transform="translate(462 212)" d="M0 12 L12 2 L24 12 V28 H0 Z" />
+          <path class="cm-arrow" d="M512 280 C 506 266, 494 256, 482 246" />
+          <text class="cm-note" x="548" y="304">nearer, but outside</text>
+        </svg>
+        <figcaption class="cm-key">
+          <span><i class="in"></i>Inside: priority for a place</span>
+          <span><i class="out"></i>Outside: only if places are left</span>
+        </figcaption>
+      </figure>
+      <ol class="cm-points">
+        <li><b>It’s a line, not a distance</b><span>The council draws it, so your catchment school isn’t always your nearest.</span></li>
+        <li><b>Priority, not a promise</b><span>A popular school can fill up with catchment children alone.</span></li>
+        <li><b>Not every school has one</b><span>Academies and faith schools can set their own rules. Barnsley, Calderdale and most of Bradford have none.</span></li>
+        <li class="cm-go"><a class="btn btn-primary" href={url('')}>Check my catchment</a></li>
+      </ol>
     </div>
-    <p class="intro" style="margin-top:28px">See every school’s catchment and figures: primary school catchment areas for {Object.values(AREA_INFO).map((a, i, all) => <>{i ? (i === all.length - 1 ? ' and ' : ', ') : ''}<a href={url(a.page)}>{a.short}</a></>)}.</p>
+    <h3 class="how-sub">Questions parents ask</h3>
+    <Faqs items={catchFaqs} heading="h4" />
+    <details class="hp-areas">
+      <summary><span>Catchment areas by town <em>{areas.length} areas</em></span><span class="hp-icon" aria-hidden="true"></span></summary>
+      <div class="pills">{areas.map((a) => <a class="pill" href={url(a.page)}>{a.short}</a>)}</div>
+    </details>
   </section>
 
   <section class="how-sec sec-pale wrap" id="queue">
@@ -155,15 +210,125 @@ const phrases = [
 
   <section class="how-sec wrap" id="sources" style="border-top:1px solid var(--line)">
     <h2>6. Where our numbers come from</h2>
-    <p class="intro">Every figure comes from a council or the government, and every page links to its source. We don’t fill gaps with guesses: where a council hasn’t published something, we say so. The figures were last refreshed in November 2026, for September 2027 entry.</p>
+    <p class="intro">Every figure comes from a council or the government, and every page links to its source.</p>
+    <ul class="src-facts">
+      <li><b>15</b><span>councils covered, each one listed below</span></li>
+      <li><b>Nov 2026</b><span>last refreshed, for September 2027 entry</span></li>
+      <li><b>0</b><span>guesses: where a council publishes nothing, we say so</span></li>
+    </ul>
     <h3 class="how-sub">Council by council</h3>
-    <div class="sources">
-      {councilSources.map(([n, h]) => <div><h3>{n}</h3><p set:html={h} /></div>)}
+    <div class="src-list">
+      {councilSources.map(([n, key, fig, h]) => {
+        const [ft, fc] = FIGURES[fig], [ct, cc] = catchTag(key);
+        return (
+          <details class="src-row">
+            <summary>
+              <span class="src-name">{n}</span>
+              <span class="src-tags"><span class={`chip chip-sm ${fc}`}>{ft}</span><span class={`chip chip-sm ${cc}`}>{ct}</span></span>
+              <span class="hp-icon" aria-hidden="true"></span>
+            </summary>
+            <p set:html={h} />
+          </details>
+        );
+      })}
     </div>
     <h3 class="how-sub">Everywhere</h3>
-    <div class="sources">
-      {everywhere.map(([n, h]) => <div><h3>{n}</h3><p set:html={h} /></div>)}
+    <div class="src-cards">
+      {everywhere.map(([n, h]) => <div><h4>{n}</h4><p set:html={h} /></div>)}
     </div>
     <p class="caveat">Junior schools like Oatlands Junior and Saltergate Junior take children into Year 3, so they aren’t included. Always check the school’s current admissions policy and the council’s own figures before you apply. Key dates are from the councils’ primary admissions timetables for 2027 to 2028, which all share the same national dates. Spotted a mistake? <a href={url('about/#contact')}>Tell us</a> and we’ll put it right.</p>
   </section>
 </Base>
+
+<style>
+  /* section 1: a picture of a catchment, three points beside it */
+  .cm { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 48px; align-items: center; margin-top: 40px; }
+  .cm-map { margin: 0; padding: 16px; background: var(--pale); border: 2px solid var(--ink); border-radius: 20px; box-shadow: 6px 6px 0 var(--ink); }
+  .cm-map svg { display: block; width: 100%; height: auto; }
+  .cm-streets path { stroke: #fff; stroke-width: 14; fill: none; }
+  .cm-zone { fill: rgba(39, 71, 216, 0.1); stroke: var(--cobalt); stroke-width: 3; stroke-dasharray: 10 8; }
+  .cm-label { font: 700 26px var(--hand); fill: var(--cobalt); }
+  .cm-school path:first-child, .cm-school rect { fill: var(--sticky); stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
+  .cm-school rect { fill: #fff; }
+  .cm-flag { fill: var(--cobalt); stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
+  .cm-name { font: 700 15px var(--body); fill: var(--ink); text-anchor: middle; }
+  .cm-in path { fill: var(--good-pin); stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
+  .cm-out path { fill: #fff; stroke: var(--none-pin); stroke-width: 2.5; stroke-linejoin: round; }
+  .cm-near { fill: var(--close-pin); stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
+  .cm-arrow { fill: none; stroke: var(--ink); stroke-width: 2; stroke-dasharray: 4 4; }
+  .cm-note { font: 700 22px var(--hand); fill: var(--close); text-anchor: end; }
+  .cm-key { display: flex; flex-wrap: wrap; gap: 8px 24px; padding: 12px 4px 0; font-size: 14px; font-weight: 600; color: var(--muted); }
+  .cm-key span { display: inline-flex; align-items: center; gap: 8px; }
+  .cm-key i { width: 14px; height: 14px; border-radius: 4px; border: 2px solid var(--ink); background: var(--good-pin); }
+  .cm-key i.out { border-color: var(--none-pin); background: #fff; }
+  .cm-points { display: grid; gap: 24px; margin: 0; padding: 0; list-style: none; counter-reset: cm; }
+  .cm-points li:not(.cm-go) { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 16px; counter-increment: cm; }
+  .cm-points li:not(.cm-go)::before { content: counter(cm); grid-row: span 2; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 999px; background: var(--sticky); border: 2px solid var(--ink); font: 700 18px var(--display); }
+  .cm-points b { font: 700 20px/1.4 var(--body); }
+  .cm-points span { color: var(--muted); font-size: 16px; line-height: 1.5; text-wrap: pretty; }
+  .cm-go { padding-left: 56px; }
+
+  /* the shared look of an open-and-close row: towns list and council sources */
+  .hp-areas, .src-row { background: #fff; border: 2px solid var(--line-2); border-radius: 16px; transition: border-color 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+  .hp-areas:hover, .src-row:hover { border-color: var(--ink); }
+  .hp-areas[open], .src-row[open] { border-color: var(--ink); box-shadow: 4px 4px 0 var(--ink); }
+  .hp-areas summary, .src-row summary { display: flex; align-items: center; gap: 16px; cursor: pointer; list-style: none; border-radius: 14px; }
+  .hp-areas summary::-webkit-details-marker, .src-row summary::-webkit-details-marker { display: none; }
+  .hp-icon { position: relative; flex: none; width: 32px; height: 32px; margin-left: auto; border-radius: 999px; background: var(--tint); transition: background-color 0.3s cubic-bezier(0.22, 1, 0.36, 1), transform 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+  .hp-icon::before, .hp-icon::after { content: ''; position: absolute; left: 50%; top: 50%; width: 12px; height: 2.5px; margin: -1.25px 0 0 -6px; border-radius: 2px; background: var(--cobalt); transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+  .hp-icon::after { transform: rotate(90deg); }
+  [open] > summary .hp-icon { background: var(--cobalt); transform: rotate(180deg); }
+  [open] > summary .hp-icon::before, [open] > summary .hp-icon::after { background: #fff; }
+  [open] > summary .hp-icon::after { transform: rotate(0deg); }
+
+  .hp-areas { max-width: 880px; margin-top: 32px; }
+  .hp-areas summary { padding: 20px 24px; font: 700 18px/1.35 var(--body); }
+  .hp-areas em { margin-left: 8px; font-style: normal; font-weight: 600; font-size: 14px; color: var(--muted); }
+  .hp-areas .pills { padding: 0 24px 24px; }
+  .hp-areas .pill { color: var(--ink); font-weight: 600; text-decoration: none; }
+  .hp-areas .pill:hover { border-color: var(--ink); }
+
+  /* section 6 */
+  .src-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; max-width: 960px; margin: 32px 0 0; padding: 0; list-style: none; }
+  .src-facts li { display: grid; gap: 4px; padding: 20px 24px; background: var(--pale); border-radius: 16px; }
+  .src-facts b { font: 600 36px/1.1 var(--display); letter-spacing: -0.02em; }
+  .src-facts span { color: var(--muted); font-size: 15px; line-height: 1.4; }
+  .src-list { display: grid; gap: 8px; max-width: 960px; margin-top: 16px; }
+  .src-row summary { padding: 12px 16px 12px 20px; }
+  .src-name { flex: none; width: 180px; font-weight: 700; font-size: 16px; }
+  .src-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .src-row p { padding: 0 20px 20px; max-width: 72ch; color: var(--muted); font-size: 15px; line-height: 1.6; }
+  .src-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+  .src-cards div { padding: 20px; border: 2px solid var(--line-2); border-radius: 16px; }
+  .src-cards h4 { margin: 0 0 8px; font: 700 16px var(--body); }
+  .src-cards p { font-size: 14px; line-height: 1.5; color: var(--muted); }
+
+  /* rows open smoothly where the browser can */
+  .hp-areas, .src-row { interpolate-size: allow-keywords; }
+  .hp-areas::details-content, .src-row::details-content { block-size: 0; overflow: hidden; opacity: 0; transition: block-size 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s cubic-bezier(0.22, 1, 0.36, 1), content-visibility 0.5s allow-discrete; }
+  .hp-areas[open]::details-content, .src-row[open]::details-content { block-size: auto; opacity: 1; }
+  @media (prefers-reduced-motion: reduce) {
+    .hp-areas::details-content, .src-row::details-content, .hp-icon, .hp-icon::before, .hp-icon::after { transition: none; }
+  }
+
+  @media (max-width: 1100px) {
+    .cm { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+    .src-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 760px) {
+    .cm-map { padding: 8px; box-shadow: 4px 4px 0 var(--ink); }
+    .cm-points b { font-size: 18px; }
+    .cm-go { padding-left: 0; }
+    .cm-go .btn { width: 100%; }
+    .src-facts { grid-template-columns: minmax(0, 1fr); }
+    .src-facts li { grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 16px; padding: 16px 20px; }
+    .src-facts b { font-size: 28px; }
+    .src-row summary { flex-wrap: wrap; row-gap: 8px; padding: 12px 12px 12px 16px; }
+    .src-name { width: auto; flex: 1; }
+    .src-tags { order: 3; width: 100%; }
+    .src-row p { padding: 0 16px 16px; }
+    .src-cards { grid-template-columns: minmax(0, 1fr); }
+    .hp-areas summary { padding: 16px 16px 16px 20px; font-size: 16px; }
+    .hp-areas .pills { padding: 0 16px 20px; }
+  }
+</style>
