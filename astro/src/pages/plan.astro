@@ -35,14 +35,22 @@ import { COVERED } from '../lib/specs';
       <section class="report-card" id="report" hidden aria-labelledby="reportTitle">
         <form id="reportForm" novalidate>
           <span class="report-tag">Free</span>
-          <h2 id="reportTitle">Get your school strategy report</h2>
-          <p class="report-intro">Your schools in order, your chances at each, safe bets near you, and what to do before 15 January. Emailed as a PDF to keep.</p>
+          <h2 id="reportTitle">Get your full strategy report</h2>
+          <p class="report-intro">This page is the short version. Your full report is a PDF to download and keep, and it adds:</p>
+          <ul class="report-list">
+            <li>Every school’s phone number, email, website and Ofsted report</li>
+            <li>How popular each one is: families who applied against places</li>
+            <li>Your distance against the furthest place offered</li>
+            <li>Your dates to 15 January, and where to apply</li>
+            <li>A checklist of questions to take on school visits</li>
+          </ul>
+          <p class="report-free">It’s free. All we need is your email address.</p>
           <label class="fb-field">Your email<input type="email" name="email" autocomplete="email" required /></label>
-          <label class="report-tick"><input type="checkbox" name="reminders" /> <span>Also remind me a week before forms close, and on offer day</span></label>
+          <label class="report-tick"><input type="checkbox" name="agree" required /> <span>I agree to the <a href="/privacy/#reports" target="_blank">privacy policy</a></span></label>
+          <label class="report-tick"><input type="checkbox" name="reminders" /> <span>Remind me a week before forms close, and on offer day</span></label>
           <label class="fb-hp" aria-hidden="true">Website<input type="text" name="website" tabindex="-1" autocomplete="off" /></label>
-          <button class="btn btn-primary" id="reportBtn" type="submit">Email me my report</button>
+          <button class="btn btn-primary" id="reportBtn" type="submit">Get my free report</button>
           <p class="fb-status" id="reportStatus" role="status" aria-live="polite"></p>
-          <p class="fb-note">One email now, and the two reminders only if you tick the box. Unsubscribe in one click. We never share your address, and we delete it by 31 July 2027. <a href="/privacy/#reports">Privacy</a></p>
         </form>
         <div class="report-done" id="reportDone" hidden></div>
       </section>
@@ -166,7 +174,7 @@ import { COVERED } from '../lib/specs';
   function reportReady() {
     reportBox.hidden = !reportsOn || !saved || !getList().length;
     reportBtn.disabled = !distancesReady;
-    reportBtn.textContent = distancesReady ? 'Email me my report' : 'Working out distances…';
+    reportBtn.textContent = distancesReady ? 'Get my free report' : 'Working out distances…';
   }
   fetch('/api/report/status').then((r) => r.json()).then((s) => { reportsOn = !!s.on; reportReady(); }).catch(() => {});
   onListChange(reportReady);
@@ -175,6 +183,8 @@ import { COVERED } from '../lib/specs';
     e.preventDefault();
     const f = e.target as HTMLFormElement, email = (f.elements.namedItem('email') as HTMLInputElement).value.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { reportStatus.textContent = 'Check your email address.'; return; }
+    const agree = (f.elements.namedItem('agree') as HTMLInputElement).checked;
+    if (!agree) { reportStatus.textContent = 'Tick the box to agree to the privacy policy.'; return; }
     const listed = getList().map((d) => byUrn.get(d)).filter(Boolean) as School[];
     // safe bets near you that aren't on the list: the report suggests up to three as back-ups
     const alts = near.filter((s) => !getList().includes(s.urn) && (s.result?.v === 'in' || s.result?.v === 'all'))
@@ -186,7 +196,7 @@ import { COVERED } from '../lib/specs';
       const r = await fetch('/api/report', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          email, reminders: (f.elements.namedItem('reminders') as HTMLInputElement).checked,
+          email, agree, reminders: (f.elements.namedItem('reminders') as HTMLInputElement).checked,
           website: (f.elements.namedItem('website') as HTMLInputElement).value,
           mode: mode(), district: place.district, area: place.isPostcode ? place.label.split(' ')[0] : null,
           schools: [...listed.map((s, i) => one(s, i + 1)), ...alts.map((s) => one(s, 0))],
@@ -194,11 +204,13 @@ import { COVERED } from '../lib/specs';
       });
       const res = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(res.error ?? 'Something went wrong. Please try again.');
-      const pdf = res.token ? `<a class="btn btn-dark" href="/api/report/${res.token}.pdf" download>Download the PDF now</a>` : '';
-      $('#reportDone').innerHTML = res.emailed
-        ? `<h2>On its way</h2><p>We’ve sent your report to <b>${esc(email)}</b>. If it isn’t there in a few minutes, check your spam folder.</p>${pdf}`
-        : `<h2>Here’s your report</h2><p>We couldn’t send the email just now, but your report is ready to download.</p>${pdf}`;
+      // the PDF downloads straight away; the email is a copy to keep
+      const href = res.token ? `/api/report/${res.token}.pdf` : null;
+      $('#reportDone').innerHTML = `<h2>Your report is downloading</h2><p>${res.emailed
+        ? `We’ve also emailed a copy to <b>${esc(email)}</b>. If it isn’t there in a few minutes, check your spam folder.`
+        : 'Keep it somewhere safe: it has every school’s details and your dates.'}</p>${href ? `<a class="btn btn-dark" href="${href}" download>Download it again</a>` : ''}`;
       f.hidden = true; $('#reportDone').hidden = false;
+      if (href) { const a = document.createElement('a'); a.href = href; a.download = 'school-strategy-report.pdf'; document.body.append(a); a.click(); a.remove(); }
     } catch (err) {
       reportStatus.textContent = (err as Error).message.startsWith('Failed') ? 'We couldn’t reach the server. Check your connection and try again.' : (err as Error).message;
       reportReady();

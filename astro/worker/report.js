@@ -6,12 +6,18 @@
 import {
   COUNCILS, council as councilFor, chipText, headlineAnswer, ofsted, scoreAll, whoGotIn, yearVerdict, youText, fmt, NUM,
 } from '../src/lib/engine.ts';
+import { day as longDay, holidayPage, holidaysFor } from '../src/lib/holidays.ts';
+import SLUGS from '../src/lib/slugs.json';
+
+export const SITE = 'https://yorkshireschoolchecker.co.uk';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MODE_RE = /^(trend|latest|20\d\d)$/;
 const OUTWARD_RE = /^[A-Z]{1,2}\d[A-Z\d]?$/;
 export const CLOSE_DAY = 'Friday 15 January 2027';
 export const OFFER_DAY = 'Friday 16 April 2027';
+const CLOSE_ISO = '2027-01-15', OFFER_ISO = '2027-04-16';
+const WALK_M_PER_MIN = 75;   // a small child's walking pace, about 2.8 mph
 
 class Bad extends Error {}
 export { Bad as ReportInputError };
@@ -20,6 +26,7 @@ export { Bad as ReportInputError };
 export function cleanInput(b) {
   const email = String(b?.email ?? '').trim().slice(0, 200);
   if (!EMAIL_RE.test(email)) throw new Bad('Check your email address.');
+  if (b.agree !== true) throw new Bad('Tick the box to agree to the privacy policy.');
   const mode = MODE_RE.test(String(b.mode)) ? String(b.mode) : 'trend';
   const district = typeof b.district === 'string' && COUNCILS[b.district] ? b.district : null;
   const area = typeof b.area === 'string' && OUTWARD_RE.test(b.area.toUpperCase()) ? b.area.toUpperCase() : null;
@@ -72,16 +79,25 @@ export async function buildReport(env, input) {
       rank: picked[i].rank, urn: s.urn, name: shortName(s.name), place: s.place, type: s.type, own: s.own,
       v: r.v, chip: chipText(r, input.mode), headline: headlineAnswer(s, input.mode),
       // the longer explanation, only when it says more than the headline (a close call, a near miss, a caution)
-      label: r.label.includes('. ') || !SAFE.has(r.v) ? r.label.replace(/\.?$/, '.') : null,
+      // (across the years, its first sentence says what the headline says, so only what follows)
+      label: r.label.includes('. ') ? (input.mode === 'trend' ? r.label.split('. ').slice(1).join('. ') : r.label).replace(/\.?$/, '.')
+        : !SAFE.has(r.v) ? r.label.replace(/\.?$/, '.') : null,
       dist: s.used != null ? `${fmt(s.used)} away${how ? `, ${how}` : ''}` : null, inC: s.inC,
-      years: s.d.slice(0, 4).map((y) => ({ y: y.y, who: whoGotIn(y), you: youText(yearVerdict(y, s.used, s.inC)) })),
+      years: s.d.slice(0, 4).map((y) => { const yv = yearVerdict(y, s.used, s.inC); return { y: y.y, who: whoGotIn(y), you: youText(yv), v: yv.v }; }),
       ofsted: of && of.tone !== 'na' ? `${of.head}${of.sub ? ` (${of.sub.charAt(0).toLowerCase()}${of.sub.slice(1)})` : ''}` : of ? of.head : null,
-      web: s.web ?? null, tel: s.tel ?? null,
+      web: s.web ?? null, tel: s.tel ?? null, email: s.email ?? null, addr: s.addr ?? s.postcode ?? null,
+      ofstedLink: s.of?.link ?? null, page: SLUGS[s.urn] ? `${SITE}/schools/${SLUGS[s.urn]}/` : null,
+      typeText: s.type, rules: s.own ? 'Sets its own admission rules' : 'The council’s admission rules',
+      walkMins: s.walk != null && !s.walkErr ? Math.max(1, Math.round(s.walk / WALK_M_PER_MIN)) : null,
+      demand: demandOf(s), cutoff: cutoffOf(s),
     };
   });
   const listed = entries.filter((e) => e.rank > 0).sort((a, b) => a.rank - b.rank);
   const alternatives = entries.filter((e) => e.rank === 0 && SAFE.has(e.v)).slice(0, 3);
-  const c = councilFor(input.district ?? list[0]?.council);
+  const key = input.district ?? list[0]?.council ?? 'North Yorkshire', c = councilFor(key);
+  // the council's own term dates for the year the child starts, and the site's page of them
+  const hol = holidaysFor(key), startYear = hol?.years.find((y) => y.label === '2027 to 2028');
+  const term = hol ? { start: startYear ? longDay(startYear.autumn[0]) : null, page: `${SITE}/${holidayPage(hol)}`, name: hol.name } : null;
   const safe = listed.some((e) => SAFE.has(e.v));
 
   const checks = [];
@@ -97,12 +113,14 @@ export async function buildReport(env, input) {
   if (listed.length < c.prefs) checks.push({ good: null, text: `You’ve named ${NUM[listed.length]} of the ${NUM[c.prefs]} schools ${c.name} lets you put down. Using every choice never lowers your chance at your first one.` });
 
   return {
-    created: new Date().toISOString().slice(0, 10), area: input.area, council: { name: c.name, apply: c.apply, policy: c.policy, prefs: c.prefs, noCatch: c.noCatch ?? null },
+    created: new Date().toISOString().slice(0, 10), area: input.area, mode: input.mode,
+    council: { name: c.name, apply: c.apply, catchMap: c.catchMap ?? null, policy: c.policy, prefs: c.prefs, noCatch: c.noCatch ?? null },
+    term, closeIso: CLOSE_ISO, offerIso: OFFER_ISO, planUrl: `${SITE}/plan/`,
     listed, alternatives, safe, checks,
     steps: [
       ['Visit before you decide', 'Book a look round at each school on your list. The questions below are a good start.'],
       ['Put them in the order you’d really like', `${c.name} looks at every choice equally, then offers the highest one on your list that has room. Ranking a school first doesn’t lose you a place anywhere else.`],
-      ['Apply by ' + CLOSE_DAY, `Apply online with ${c.name}. Late applications are only looked at after everyone who applied on time.`],
+      ['Apply by ' + CLOSE_DAY, `Apply online with ${c.name}. Late applications are only looked at after everyone who applied on time.`, c.apply],
       ['Check for extra forms', 'Faith schools and some academies ask for their own form as well as the council’s. Their admissions policy says.'],
       ['Offer day, ' + OFFER_DAY, `${c.name} emails you the school with a place for your child. Accept it by the date they give, even if you’re hoping for another school.`],
     ],
@@ -121,6 +139,24 @@ export async function buildReport(env, input) {
     ],
   };
 }
+
+// How many wanted the school in its latest year with figures: { y, a: applied, f: put it first, p: places }
+function demandOf(s) {
+  const x = s.d.find((r) => r.a != null && r.p != null);
+  if (!x) return null;
+  const ratio = x.a / x.p;
+  return { y: x.y, a: x.a, f: x.f ?? null, p: x.p,
+    text: `${x.a} ${x.a === 1 ? 'family' : 'families'} applied${x.f != null ? `, ${x.f} put it first,` : ''} for ${x.p} places in ${x.y}`,
+    busy: ratio >= 3 ? 'very popular' : ratio >= 1.5 ? 'popular' : 'room to spare' };
+}
+// Your distance against how far the last place went, for the bar in the PDF: the newest year that gave a distance
+function cutoffOf(s) {
+  // only a year where that distance applied to this family: not one when only the catchment got in and they're outside it
+  const x = s.d.find((r) => r.s === 'distance' && r.m != null && r.g !== 'sib' && r.g !== 'staff' && (r.g !== 'in' || s.inC === true));
+  if (!x || s.used == null) return null;
+  return { y: x.y, last: x.m, you: s.used, lastText: fmt(x.m), youText: fmt(s.used) };
+}
+export const daysUntil = (iso, from) => Math.round((Date.parse(iso + 'T12:00:00Z') - Date.parse(from + 'T12:00:00Z')) / 864e5);
 
 // ---------- the email ----------
 const h = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);

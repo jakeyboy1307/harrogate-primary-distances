@@ -11,6 +11,7 @@
     "lock-slugs": "node scripts/lock-slugs.mjs"
   },
   "dependencies": {
+    "@pdf-lib/fontkit": "^1.1.1",
     "astro": "^5.18.2",
     "leaflet": "^1.9.4",
     "pdf-lib": "^1.17.1",
