@@ -90,8 +90,10 @@ export async function reportsApi(request, env, pathname) {
     if (!row) return page('Report not found', '<p>This report has been deleted, or the link isn’t complete. You can make a new one from your plan.</p>', site, 404);
     const report = await buildReport(env, JSON.parse(row.input));
     report.created = row.created_at.slice(0, 10);
+    // ?view opens it in the browser (the admin's View report); otherwise it downloads
+    const how = url.searchParams.has('view') ? 'inline' : 'attachment';
     return new Response(await reportPdf(report), { headers: {
-      'Content-Type': 'application/pdf', 'Content-Disposition': 'attachment; filename="school-strategy-report.pdf"',
+      'Content-Type': 'application/pdf', 'Content-Disposition': `${how}; filename="school-strategy-report.pdf"`,
       'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex',
     } });
   }
@@ -173,9 +175,9 @@ export async function reportsAdmin(request, env, parts) {
     return { body: { ok: true } };
   }
   if (request.method !== 'GET') return { status: 405, body: { error: 'Not allowed' } };
-  const { results } = await env.DB.prepare(`SELECT id, email, reminders, area, council, schools, emailed, sent_close, sent_offer, stopped_at, created_at
+  const { results } = await env.DB.prepare(`SELECT id, token, email, reminders, area, council, schools, emailed, sent_close, sent_offer, stopped_at, created_at
       FROM reports ORDER BY id DESC LIMIT 5000`).all();
-  return { body: results.map((r) => ({ id: r.id, email: r.email, reminders: !!r.reminders, area: r.area, council: r.council, schools: r.schools,
+  return { body: results.map((r) => ({ id: r.id, token: r.token, email: r.email, reminders: !!r.reminders, area: r.area, council: r.council, schools: r.schools,
     emailed: !!r.emailed, sentClose: r.sent_close, sentOffer: r.sent_offer, stopped: r.stopped_at, created: r.created_at })) };
 }
 
