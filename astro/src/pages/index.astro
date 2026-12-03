@@ -38,62 +38,58 @@ const aboutSchema = { '@context': 'https://schema.org', '@type': 'FAQPage', main
 
   <!-- ONBOARDING -->
   <section class="onboard wrap" id="onboard">
-    <div class="hero-main">
-      <p class="eyebrow">Free school catchment checker for Yorkshire</p>
-      <h1>See your child’s chances at every primary school near you</h1>
-      <p class="lede">Put in your postcode. We’ll find your catchment school and show who got a Reception place at each school nearby in up to four recent years, so you can see where you’d get in.</p>
-      <form class="pc-form" id="pcForm" novalidate>
-        <label class="label" for="pc">Your postcode</label>
-        <div class="pc-row">
-          <input class="pc-input" id="pc" name="pc" autocomplete="postal-code" inputmode="text" placeholder="For example HG2 0NA" spellcheck="false" />
-        </div>
-        <button class="textlink locate" type="button" id="locate">
-          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="3" fill="currentColor" /><circle cx="9" cy="9" r="7" fill="none" stroke="currentColor" stroke-width="1.8" /></svg>
-          Use my current location
-        </button>
-        <p class="status" id="status" role="status" aria-live="polite"></p>
-        <div class="options">
-          <fieldset class="opt">
-            <legend>How far would you travel?</legend>
-            <div class="pills">
-              {[1, 2, 3, 5].map((r) => <label class="pill"><input type="radio" name="radius" value={r} checked={r === 2} />{r} mile{r > 1 ? 's' : ''}</label>)}
-            </div>
-          </fieldset>
-          <fieldset class="opt">
-            <legend>Judge my chances on</legend>
-            <div class="pills">
-              <label class="pill"><input type="radio" name="mode" value="trend" checked />Every year</label>
-              <label class="pill"><input type="radio" name="mode" value="latest" />Latest year</label>
-              <label class="pill"><input type="radio" name="mode" value="pick" />One year:
-                <select id="oneYear" aria-label="Which year" style="border:0;background:transparent;font:inherit;font-weight:700;color:inherit">
-                  {[2026, 2025, 2024, 2023].map((y) => <option value={y}>{y}</option>)}
-                </select></label>
-            </div>
-          </fieldset>
-        </div>
-        <!-- postcode, distance and years first, then one button to go -->
-        <button class="btn btn-primary pc-go" id="pcBtn" type="submit"><span id="pcBtnTxt">Find my schools</span>
-          <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
-      </form>
-      <div class="examples">
-        <span>Just having a look? Try</span>
-        {/* one place per council: the first of its areas */}
-        {Object.values(AREA_INFO).filter((a, i, all) => all.findIndex((b) => b.council === a.council) === i)
-          .map(({ short, example: [pc] }) => <button class="example" type="button" data-pc={pc}>{short} · {pc}</button>)}
+    <!-- the headline and the form side by side, how it works in a row beneath, all before the fold on a laptop;
+         the example postcodes come after -->
+    <h1 class="hero-title">See your child’s chances at every primary school near you</h1>
+    <form class="pc-form hero-form" id="pcForm" novalidate>
+      <label class="label" for="pc">Your postcode</label>
+      <div class="pc-row">
+        <input class="pc-input" id="pc" name="pc" autocomplete="postal-code" inputmode="text" placeholder="For example HG2 0NA" spellcheck="false" />
       </div>
-      <p class="coverage">Covers every primary school in {COVERED}. Nothing to sign up for.</p>
+      <button class="textlink locate" type="button" id="locate">
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="3" fill="currentColor" /><circle cx="9" cy="9" r="7" fill="none" stroke="currentColor" stroke-width="1.8" /></svg>
+        Use my current location
+      </button>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+      <div class="options">
+        <fieldset class="opt">
+          <legend>How far would you travel?</legend>
+          <div class="pills">
+            {[1, 2, 3, 5].map((r) => <label class="pill"><input type="radio" name="radius" value={r} checked={r === 2} />{r} mile{r > 1 ? 's' : ''}</label>)}
+          </div>
+        </fieldset>
+        <fieldset class="opt">
+          <legend>Judge my chances on</legend>
+          <div class="pills">
+            <label class="pill"><input type="radio" name="mode" value="trend" checked />Every year</label>
+            <label class="pill"><input type="radio" name="mode" value="latest" />Latest year</label>
+            <label class="pill"><input type="radio" name="mode" value="pick" />One year:
+              <select id="oneYear" aria-label="Which year" style="border:0;background:transparent;font:inherit;font-weight:700;color:inherit">
+                {[2026, 2025, 2024, 2023].map((y) => <option value={y}>{y}</option>)}
+              </select></label>
+          </div>
+        </fieldset>
+      </div>
+      <!-- postcode, distance and years first, then one button to go -->
+      <button class="btn btn-primary pc-go" id="pcBtn" type="submit"><span id="pcBtnTxt">Find my schools</span>
+        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
+    </form>
+    <div class="examples">
+      <span>Just having a look? Try</span>
+      {/* one place per council: the first of its areas */}
+      {Object.values(AREA_INFO).filter((a, i, all) => all.findIndex((b) => b.council === a.council) === i)
+        .map(({ short, example: [pc] }) => <button class="example" type="button" data-pc={pc}>{short} · {pc}</button>)}
     </div>
-    <!-- how it works, beside the form, so the page says what it does before anyone scrolls -->
     <aside class="hero-how" aria-labelledby="howTitle">
       <h2 class="hand" id="howTitle">how it works</h2>
       <ol class="hw-steps">
-        <li class="hw-step">
+        <li class="hw-step"><div class="hw-in">
           <div class="hw-vis" aria-hidden="true">
             <div class="mock-pc"><span class="mock-input">HG2 0NA<i></i></span><span class="mock-btn">Find my schools</span></div>
           </div>
-          <div class="hw-txt"><b>1</b><div><h3>Put in your postcode</h3><p>Or use your current location. Nothing to sign up for.</p></div></div>
+          <div class="hw-txt"><b>1</b><div><h3>Put in your postcode</h3><p>Or use your current location. Nothing to sign up for.</p></div></div></div>
         </li>
-        <li class="hw-step">
+        <li class="hw-step"><div class="hw-in">
           <div class="hw-vis" aria-hidden="true">
             <svg class="mock-map" viewBox="0 0 240 120">
               <path d="M62 22 C112 4 176 14 194 44 C212 74 182 106 128 106 C74 108 28 92 30 62 C32 40 44 28 62 22Z" fill="#E3E9FD" stroke="#2747D8" stroke-width="2.5" stroke-dasharray="7 6" />
@@ -103,20 +99,20 @@ const aboutSchema = { '@context': 'https://schema.org', '@type': 'FAQPage', main
               <path d="M154 48 l4 4 l8 -8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
           </div>
-          <div class="hw-txt"><b>2</b><div><h3>Find your catchment school</h3><p>Checked against the council’s own catchment map.</p></div></div>
+          <div class="hw-txt"><b>2</b><div><h3>Find your catchment school</h3><p>Checked against the council’s own catchment map.</p></div></div></div>
         </li>
-        <li class="hw-step">
+        <li class="hw-step"><div class="hw-in">
           <div class="hw-vis" aria-hidden="true">
             <div class="mock-rows">
               {([['in', 'Safe bet', '0.4 mi'], ['edge', 'It’s close', '0.9 mi'], ['out', 'Unlikely', '1.7 mi']] as const).map(([v, t, d]) =>
                 <span class="mock-row"><em>{d}</em><span class={`chip chip-sm v-${v}`}>{t}</span></span>)}
             </div>
           </div>
-          <div class="hw-txt"><b>3</b><div><h3>See your chances</h3><p>Every school nearby is labelled from who got in each year.</p></div></div>
+          <div class="hw-txt"><b>3</b><div><h3>See your chances</h3><p>Every school nearby is labelled from who got in each year.</p></div></div></div>
         </li>
       </ol>
-      <p class="hw-src">Every figure comes from the councils or the Department for Education.</p>
     </aside>
+    <p class="coverage">A free school catchment checker for every primary school in {COVERED}, from the councils’ and the Department for Education’s own figures. Nothing to sign up for.</p>
   </section>
 
   <!-- ABOUT: the catchment questions parents search for, folded away, beside links to the detail.
@@ -233,31 +229,47 @@ const aboutSchema = { '@context': 'https://schema.org', '@type': 'FAQPage', main
   .pc-go svg { transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
   .pc-go:disabled { opacity: 0.7; cursor: progress; }
   @media (max-width: 760px) { .pc-go { height: 60px; margin-top: 16px; } }
-  /* hero: what the checker does, the form, and how it works beside it */
-  .eyebrow { display: inline-block; padding: 4px 12px; border-radius: 999px; background: var(--tint); color: var(--cobalt); font-size: 14px; font-weight: 700; margin-bottom: 16px; }
-  .onboard { grid-template-columns: minmax(0, 1fr) minmax(360px, 520px); }
-  .hero-main h1 { font-size: 64px; line-height: 1.05; max-width: 680px; }
-  .hero-main .lede { max-width: 640px; }
-  .hero-how { container-type: inline-size; display: grid; gap: 16px; margin-top: 8px; padding: 24px; background: var(--pale); border-radius: 20px; }
+  /* hero: the headline and the form side by side, how it works in a row beneath */
+  .onboard { grid-template-columns: minmax(0, 1fr) minmax(0, 520px); grid-template-areas: "title form" "how how" "ex ex" "cov cov"; column-gap: 64px; row-gap: 16px; padding-top: 32px; padding-bottom: 64px; }
+  .hero-title { grid-area: title; align-self: center; font-size: 64px; line-height: 1.05; max-width: 680px; }
+  .hero-form { grid-area: form; align-self: center; margin-top: 0; padding: 24px; background: var(--pale); border-radius: 20px; }
+  .hero-form .pc-input { height: 56px; font-size: 22px; }
+  .hero-form .pc-go { height: 56px; margin-top: 16px; }
+  .hero-form .options { gap: 16px 32px; }
+  .onboard .examples { grid-area: ex; margin-top: 8px; padding-top: 0; border-top: 0; }
+  .onboard .coverage { grid-area: cov; margin-top: 0; max-width: 760px; }
+  .hero-how { grid-area: how; display: grid; gap: 8px; margin-top: 8px; }
   .hero-how h2 { font-size: 28px; transform: rotate(-2deg); transform-origin: left; letter-spacing: 0; }
-  .hw-steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
-  .hw-step { display: grid; grid-template-columns: 152px minmax(0, 1fr); gap: 16px; align-items: center; padding: 8px; background: #fff; border: 2px solid var(--ink); border-radius: 16px; }
+  .hw-steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .hw-step { container-type: inline-size; padding: 8px; background: #fff; border: 2px solid var(--ink); border-radius: 16px; }
   .hw-step:nth-child(2) { box-shadow: 4px 4px 0 var(--ink); }
-  .hw-vis { position: relative; height: 120px; border-radius: 8px; background: var(--pale); display: grid; place-items: center; overflow: hidden; }
+  .hw-in { display: grid; grid-template-columns: 136px minmax(0, 1fr); gap: 16px; align-items: center; }
+  .hw-vis { position: relative; height: 104px; border-radius: 8px; background: var(--pale); display: grid; place-items: center; overflow: hidden; }
   .hw-txt { display: grid; grid-template-columns: auto 1fr; gap: 12px; padding-right: 8px; }
   .hw-txt b { font: 600 32px/1 var(--display); color: var(--cobalt); }
-  .hw-txt h3 { font: 700 18px/1.3 var(--body); letter-spacing: 0; }
+  .hw-txt h3 { font: 700 16px/1.3 var(--body); letter-spacing: 0; }
   .hw-txt p { font-size: 14px; line-height: 1.45; color: var(--muted); margin-top: 4px; text-wrap: pretty; }
-  .hw-src { font-size: 14px; line-height: 1.45; color: var(--muted-2); }
-  .hw-vis .mock-pc { width: 140px; gap: 6px; }
-  .hw-vis .mock-input, .hw-vis .mock-btn { height: 34px; font-size: 13px; border-radius: 10px; }
-  .hw-vis .mock-map { width: 160px; height: auto; }
-  .hw-vis .mock-rows { width: 132px; gap: 6px; }
-  .hw-vis .mock-row { padding: 4px 8px; border-radius: 8px; }
-  .hw-vis .mock-row em { font-size: 12px; }
-  @container (max-width: 400px) { .hw-step { grid-template-columns: minmax(0, 1fr); } .hw-txt { padding: 0 8px 8px; } }
-  @media (max-width: 1100px) { .onboard { grid-template-columns: minmax(0, 1fr); } .hero-how { max-width: 640px; } }
-  @media (max-width: 760px) { .hero-main h1 { font-size: 40px; } .hero-how { padding: 16px; } }
+  .hw-vis .mock-pc { width: 120px; gap: 6px; }
+  .hw-vis .mock-input, .hw-vis .mock-btn { height: 32px; font-size: 12px; border-radius: 8px; }
+  .hw-vis .mock-btn { box-shadow: 2px 2px 0 var(--ink); }
+  .hw-vis .mock-map { width: 136px; height: auto; }
+  .hw-vis .mock-rows { width: 124px; gap: 4px; }
+  .hw-vis .mock-row { padding: 2px 6px; border-radius: 8px; }
+  .hw-vis .mock-row em { font-size: 11px; white-space: nowrap; }
+  .hw-vis .mock-row .chip { font-size: 11px; padding: 2px 6px; }
+  @container (max-width: 300px) { .hw-in { grid-template-columns: minmax(0, 1fr); } .hw-txt { padding: 0 8px 8px; } }
+  /* smaller laptops: narrower pictures so each step stays short */
+  @media (max-width: 1320px) {
+    .hw-in { grid-template-columns: 116px minmax(0, 1fr); gap: 12px; }
+    .hw-vis .mock-pc { width: 104px; } .hw-vis .mock-map { width: 116px; } .hw-vis .mock-rows { width: 110px; }
+    .hw-vis .mock-row { padding: 2px 4px; }
+  }
+  @media (max-width: 1100px) {
+    .onboard { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "form" "how" "ex" "cov"; }
+    .hero-form { max-width: 560px; }
+  }
+  @media (max-width: 900px) { .hw-steps { grid-template-columns: minmax(0, 1fr); max-width: 560px; } }
+  @media (max-width: 760px) { .hero-title { font-size: 40px; } .hero-form { padding: 16px; } .onboard { padding-top: 16px; } }
   /* step 1: a postcode box */
   .mock-pc { display: grid; gap: 8px; width: min(220px, 80%); }
   .mock-input { display: flex; align-items: center; height: 40px; padding: 0 12px; background: #fff; border: 2px solid var(--ink); border-radius: 12px; font-weight: 700; letter-spacing: 0.04em; }
