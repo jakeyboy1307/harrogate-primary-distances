@@ -138,11 +138,14 @@ const phrases = [
       </ol>
     </div>
     <h3 class="how-sub">Questions parents ask</h3>
-    <Faqs items={catchFaqs} heading="h4" />
-    <details class="hp-areas">
-      <summary><span>Catchment areas by town <em>{areas.length} areas</em></span><span class="hp-icon" aria-hidden="true"></span></summary>
-      <div class="pills">{areas.map((a) => <a class="pill" href={url(a.page)}>{a.short}</a>)}</div>
-    </details>
+    <!-- the five questions and the towns row share one two-column grid, so the sixth cell is filled -->
+    <div class="hp-qs">
+      <Faqs items={catchFaqs} heading="h4" />
+      <details class="hp-areas">
+        <summary><span>Catchment areas by town <em>{areas.length} areas</em></span><span class="hp-icon" aria-hidden="true"></span></summary>
+        <div class="pills">{areas.map((a) => <a class="pill" href={url(a.page)}>{a.short}</a>)}</div>
+      </details>
+    </div>
   </section>
 
   <section class="how-sec sec-pale wrap" id="queue">
@@ -216,7 +219,6 @@ const phrases = [
       <li><b>Nov 2026</b><span>last refreshed, for September 2027 entry</span></li>
       <li><b>0</b><span>guesses: where a council publishes nothing, we say so</span></li>
     </ul>
-    <h3 class="how-sub">Council by council</h3>
     <div class="src-list">
       {councilSources.map(([n, key, fig, h]) => {
         const [ft, fc] = FIGURES[fig], [ct, cc] = catchTag(key);
@@ -281,7 +283,10 @@ const phrases = [
   [open] > summary .hp-icon::before, [open] > summary .hp-icon::after { background: #fff; }
   [open] > summary .hp-icon::after { transform: rotate(0deg); }
 
-  .hp-areas { max-width: 880px; margin-top: 32px; }
+  .hp-qs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 12px; margin-top: 32px; }
+  .hp-qs :global(.faq-list) { display: contents; }
+  .hp-areas[open] { grid-column: 1 / -1; }
+  @media (max-width: 900px) { .hp-qs { grid-template-columns: minmax(0, 1fr); } }
   .hp-areas summary { padding: 20px 24px; font: 700 18px/1.35 var(--body); }
   .hp-areas em { margin-left: 8px; font-style: normal; font-weight: 600; font-size: 14px; color: var(--muted); }
   .hp-areas .pills { padding: 0 24px 24px; }
@@ -289,14 +294,15 @@ const phrases = [
   .hp-areas .pill:hover { border-color: var(--ink); }
 
   /* section 6 */
-  .src-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; max-width: 960px; margin: 32px 0 0; padding: 0; list-style: none; }
+  .src-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 32px 0 0; padding: 0; list-style: none; }
   .src-facts li { display: grid; gap: 4px; padding: 20px 24px; background: var(--pale); border-radius: 16px; }
   .src-facts b { font: 600 36px/1.1 var(--display); letter-spacing: -0.02em; }
   .src-facts span { color: var(--muted); font-size: 15px; line-height: 1.4; }
-  .src-list { display: grid; gap: 8px; max-width: 960px; margin-top: 16px; }
-  .src-row summary { padding: 12px 16px 12px 20px; }
-  .src-name { flex: none; width: 180px; font-weight: 700; font-size: 16px; }
-  .src-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  /* two columns of councils: name and button on top, the two tags beneath */
+  .src-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 12px; margin-top: 32px; }
+  .src-row summary { flex-wrap: wrap; row-gap: 8px; padding: 16px 16px 16px 20px; }
+  .src-name { flex: 1; font-weight: 700; font-size: 17px; }
+  .src-tags { order: 3; width: 100%; display: flex; flex-wrap: wrap; gap: 6px; }
   .src-row p { padding: 0 20px 20px; max-width: 72ch; color: var(--muted); font-size: 15px; line-height: 1.6; }
   .src-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
   .src-cards div { padding: 20px; border: 2px solid var(--line-2); border-radius: 16px; }
@@ -311,6 +317,7 @@ const phrases = [
     .hp-areas::details-content, .src-row::details-content, .hp-icon, .hp-icon::before, .hp-icon::after { transition: none; }
   }
 
+  @media (max-width: 900px) { .src-list { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 1100px) {
     .cm { grid-template-columns: minmax(0, 1fr); gap: 40px; }
     .src-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -323,9 +330,7 @@ const phrases = [
     .src-facts { grid-template-columns: minmax(0, 1fr); }
     .src-facts li { grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 16px; padding: 16px 20px; }
     .src-facts b { font-size: 28px; }
-    .src-row summary { flex-wrap: wrap; row-gap: 8px; padding: 12px 12px 12px 16px; }
-    .src-name { width: auto; flex: 1; }
-    .src-tags { order: 3; width: 100%; }
+    .src-row summary { padding: 12px 12px 12px 16px; }
     .src-row p { padding: 0 16px 16px; }
     .src-cards { grid-template-columns: minmax(0, 1fr); }
     .hp-areas summary { padding: 16px 16px 16px 20px; font-size: 16px; }
