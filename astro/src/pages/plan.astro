@@ -179,19 +179,35 @@ import { COVERED } from '../lib/specs';
   fetch('/api/report/status').then((r) => r.json()).then((s) => { reportsOn = !!s.on; reportReady(); }).catch(() => {});
   onListChange(reportReady);
 
+  // red outlines on a missing field, cleared as soon as it's put right
+  const markBad = (el: HTMLInputElement, bad: boolean) => { el.closest('label')!.classList.toggle('invalid', bad); el.setAttribute('aria-invalid', String(bad)); };
+  const showErr = (msg: string) => { reportStatus.textContent = msg; reportStatus.classList.add('err'); };
+  $('#reportForm').addEventListener('input', (e) => {
+    const el = e.target as HTMLInputElement;
+    if (!el.closest('label')?.classList.contains('invalid')) return;
+    if (el.type === 'checkbox' ? el.checked : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(el.value.trim())) markBad(el, false);
+    if (!$('#reportForm').querySelector('.invalid')) { reportStatus.textContent = ''; reportStatus.classList.remove('err'); }
+  });
   $('#reportForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const f = e.target as HTMLFormElement, email = (f.elements.namedItem('email') as HTMLInputElement).value.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { reportStatus.textContent = 'Check your email address.'; return; }
-    const agree = (f.elements.namedItem('agree') as HTMLInputElement).checked;
-    if (!agree) { reportStatus.textContent = 'Tick the box to agree to the privacy policy.'; return; }
+    const f = e.target as HTMLFormElement, emailEl = f.elements.namedItem('email') as HTMLInputElement, agreeEl = f.elements.namedItem('agree') as HTMLInputElement;
+    const email = emailEl.value.trim(), agree = agreeEl.checked;
+    // anything missing goes red, with one message saying what to fix
+    const badEmail = !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    markBad(emailEl, badEmail); markBad(agreeEl, !agree);
+    if (badEmail || !agree) {
+      const fixEmail = email ? 'check your email address' : 'enter your email address';
+      const msg = badEmail && !agree ? `Please ${fixEmail} and tick the box to agree to the privacy policy.`
+        : badEmail ? `Please ${fixEmail}.` : 'Please tick the box to agree to the privacy policy.';
+      showErr(msg); (badEmail ? emailEl : agreeEl).focus(); return;
+    }
     const listed = getList().map((d) => byUrn.get(d)).filter(Boolean) as School[];
     // safe bets near you that aren't on the list: the report suggests up to three as back-ups
     const alts = near.filter((s) => !getList().includes(s.urn) && (s.result?.v === 'in' || s.result?.v === 'all'))
       .sort((a, b) => (a.used ?? a.straight ?? 0) - (b.used ?? b.straight ?? 0)).slice(0, 3);
     const one = (s: School, rank: number) => ({ urn: s.urn, council: s.council, rank, straight: s.straight ?? null, walk: s.walk ?? null, walkErr: !!s.walkErr, inC: s.inC });
     const place = saved!.place;
-    reportBtn.disabled = true; reportBtn.textContent = 'Making your report…'; reportStatus.textContent = '';
+    reportBtn.disabled = true; reportBtn.textContent = 'Making your report…'; reportStatus.textContent = ''; reportStatus.classList.remove('err');
     try {
       const r = await fetch('/api/report', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -212,7 +228,7 @@ import { COVERED } from '../lib/specs';
       f.hidden = true; $('#reportDone').hidden = false;
       if (href) { const a = document.createElement('a'); a.href = href; a.download = 'school-strategy-report.pdf'; document.body.append(a); a.click(); a.remove(); }
     } catch (err) {
-      reportStatus.textContent = (err as Error).message.startsWith('Failed') ? 'We couldn’t reach the server. Check your connection and try again.' : (err as Error).message;
+      showErr((err as Error).message.startsWith('Failed') ? 'We couldn’t reach the server. Check your connection and try again.' : (err as Error).message);
       reportReady();
     }
   });

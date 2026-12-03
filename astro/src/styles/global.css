@@ -478,6 +478,11 @@ body.panel-open { overflow: hidden; }
 .report-tick { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; line-height: 1.4; cursor: pointer; }
 .report-tick input { width: 20px; height: 20px; margin: 0; flex-shrink: 0; accent-color: var(--cobalt); }
 .report-card .btn { justify-self: start; }
+/* a missing field after pressing the button */
+.report-card .fb-field.invalid { color: var(--bad); }
+.report-card .fb-field.invalid input { border-color: var(--bad); background: var(--bad-bg); }
+.report-tick.invalid span { color: var(--bad); font-weight: 600; }
+.report-tick.invalid input { outline: 2px solid var(--bad); outline-offset: 2px; border-radius: 4px; }
 .report-done p { font-size: 16px; line-height: 1.5; color: var(--muted); }
 .pool { display: grid; gap: 4px; margin-top: 28px; }
 .pool-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; padding-bottom: 8px; }
