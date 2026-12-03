@@ -9,6 +9,30 @@ import { byCouncil } from '../lib/places';
 // One link per council: its council page, or its only (or first) area page where it has none (York, Wakefield).
 // The 57 areas and 140 towns are on /areas/ and in the "Find your town" box, not listed here.
 const councils = byCouncil().map(([c, areas]) => ({ name: councilLabel(c), page: HUBS[c]?.page ?? AREA_INFO[areas[0]].page }));
+// Logos of the bodies whose figures we use (public/logos: greyscale PNGs, 96px tall, trimmed). Each is sized to about
+// the same area, so a long wordmark isn't louder than a crest. Middlesbrough's isn't here yet: its site blocked the
+// download. [file, name, width of the 96px-tall file]
+const LOGOS: [string, string, number][] = [
+  ['ofsted', 'Ofsted', 191],
+  ['barnsley', 'Barnsley Metropolitan Borough Council', 389],
+  ['bradford', 'City of Bradford Metropolitan District Council', 342],
+  ['calderdale', 'Calderdale Council', 246],
+  ['doncaster', 'City of Doncaster Council', 241],
+  ['east-riding', 'East Riding of Yorkshire Council', 559],
+  ['hull', 'Hull City Council', 224],
+  ['kirklees', 'Kirklees Council', 374],
+  ['leeds', 'Leeds City Council', 320],
+  ['north-yorkshire', 'North Yorkshire Council', 286],
+  ['redcar', 'Redcar and Cleveland Borough Council', 484],
+  ['rotherham', 'Rotherham Metropolitan Borough Council', 273],
+  ['sheffield', 'Sheffield City Council', 122],
+  ['wakefield', 'Wakefield Council', 672],
+  ['york', 'City of York Council', 224],
+];
+const logos = LOGOS.map(([file, name, w96]) => {
+  const ratio = w96 / 96, h = Math.min(40, Math.round(Math.sqrt(3400 / ratio)));
+  return { src: url(`logos/${file}.png`), name, h, w: Math.round(h * ratio) };
+});
 ---
 <footer class="site-foot">
   <div class="foot-nav">
@@ -25,6 +49,20 @@ const councils = byCouncil().map(([c, areas]) => ({ name: councilLabel(c), page:
       <span>Primary schools by council</span>
       <ul>{councils.map((c) => <li><a href={url(c.page)}>{c.name}</a></li>)}</ul>
     </nav>
+  </div>
+  <div class="foot-sources">
+    <p class="foot-src-h">Where our figures come from</p>
+    <!-- a slow, endless slider: the list twice, the copy hidden from screen readers, moved left by one list's width -->
+    <div class="foot-marquee">
+      <div class="foot-track">
+        {[false, true].map((copy) => (
+          <ul class="foot-logos" aria-hidden={copy ? 'true' : undefined}>
+            {logos.map((l) => <li><img src={l.src} alt={copy ? '' : l.name} title={copy ? undefined : l.name} width={l.w} height={l.h} style={`--h: ${l.h}px`} loading="lazy" decoding="async" /></li>)}
+          </ul>
+        ))}
+      </div>
+    </div>
+    <p class="foot-src-note">Places and catchments come from each council’s own admissions figures, and school details from the Department for Education and Ofsted. We’re independent: none of them runs or endorses this site. <a href={url('how-places-work/#sources')}>See every source</a></p>
   </div>
   <div class="foot-bottom">
     <div class="foot-id">

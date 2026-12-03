@@ -75,6 +75,25 @@ label.pill, select { cursor: pointer; }
 .foot-all { color: var(--ink); font-weight: 600; justify-self: start; }
 .foot-councils ul { margin: 10px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 24px; }
 .foot-councils a { color: var(--ink); font-weight: 600; }
+.foot-sources { display: grid; gap: 16px; padding: 32px 0; border-top: 1px solid var(--line); }
+.foot-src-h { margin: 0; font-weight: 700; color: var(--ink); }
+.foot-marquee { margin: 8px 0; overflow: hidden; -webkit-mask-image: linear-gradient(to right, transparent, #000 64px, #000 calc(100% - 64px), transparent); mask-image: linear-gradient(to right, transparent, #000 64px, #000 calc(100% - 64px), transparent); }
+/* a steady glide (an eased curve would lurch at every loop); it stops while someone points at it */
+.foot-track { display: flex; width: max-content; animation: foot-slide 60s linear infinite; }
+.foot-marquee:hover .foot-track { animation-play-state: paused; }
+@keyframes foot-slide { to { transform: translateX(-50%); } }
+.foot-logos { display: flex; flex: none; align-items: center; gap: 48px; margin: 0; padding: 4px 48px 4px 0; list-style: none; }
+.foot-logos img { display: block; max-width: none; opacity: 0.75; transition: opacity 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+.foot-logos img:hover { opacity: 1; }
+/* no movement for people who ask for less: one still list that wraps */
+@media (prefers-reduced-motion: reduce) {
+  .foot-marquee { -webkit-mask-image: none; mask-image: none; }
+  .foot-track { width: auto; animation: none; }
+  .foot-logos { flex-wrap: wrap; gap: 24px 36px; padding: 0; }
+  .foot-logos[aria-hidden] { display: none; }
+}
+.foot-src-note { margin: 0; font-size: 14px; line-height: 1.5; max-width: 72ch; text-wrap: pretty; }
+.foot-src-note a { color: var(--ink); font-weight: 600; white-space: nowrap; }
 .foot-bottom { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: 24px 48px; align-items: center; padding: 32px 36px; background: var(--pale); border-radius: 20px; }
 .foot-brand { display: inline-flex; align-items: center; gap: 10px; font: 700 19px/1.2 var(--display); color: var(--ink); text-decoration: none; }
 .foot-tag { margin-top: 10px; font-size: 14px; line-height: 1.5; max-width: 300px; text-wrap: pretty; }
@@ -92,6 +111,10 @@ label.pill, select { cursor: pointer; }
   .site-foot { padding: 28px var(--gr) 36px var(--gl); }
   .foot-nav { grid-template-columns: minmax(0, 1fr); gap: 28px; padding-bottom: 28px; }
   .foot-councils ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .foot-sources { padding: 28px 0; }
+  .foot-logos { gap: 32px; padding-right: 32px; }
+  .foot-logos img { width: auto; height: calc(var(--h) * 0.8); }
+  .foot-track { animation-duration: 45s; }
   .foot-bottom { grid-template-columns: 1fr; gap: 20px; padding: 24px 20px; border-radius: 16px; align-items: start; }
   .foot-links { justify-content: flex-start; gap: 14px 22px; }
   .foot-base { flex-direction: column; align-items: flex-start; }
