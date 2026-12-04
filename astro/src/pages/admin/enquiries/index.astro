@@ -1,50 +1,100 @@
 ---
-// Enquiries from the form on /advertise/, newest first. Each can be replied to, marked, or turned into an advertiser.
+// Everything sent through the site's forms, newest first: advertising enquiries from /advertise/ and messages from
+// the "Contact us" form. Filter by form, status or a search; the filters stay in the address (?kind=message&status=new),
+// so a filtered list can be bookmarked. Each can be replied to, marked, or (advertising only) turned into an advertiser.
 import Admin from '../../../layouts/Admin.astro';
 ---
 <Admin title="Enquiries" active="enquiries">
   <div class="adm-bar">
-    <select id="fStatus" aria-label="Show">
-      <option value="">All enquiries</option><option value="new">New</option><option value="replied">Replied</option><option value="won">Won</option><option value="lost">Lost</option>
+    <select id="fKind" aria-label="Form">
+      <option value="">All forms</option><option value="advertising">Advertising enquiries</option><option value="message">Contact us messages</option>
     </select>
+    <select id="fStatus" aria-label="Status">
+      <option value="">Any status</option><option value="new">New</option><option value="replied">Replied</option><option value="won">Won</option><option value="lost">Lost</option>
+    </select>
+    <input type="search" id="fText" placeholder="Search name, email or message" aria-label="Search" />
+    <span class="grow"></span>
+    <span class="sub" id="count"></span>
   </div>
   <div class="enqs" id="list"><p class="adm-note">Loading…</p></div>
 </Admin>
 
 <script>
   import { api, confirmAction, day, esc, toast } from '../../../lib/admin';
-  interface Enq { id: number; created_at: string; name: string; business: string; email: string; phone: string | null; type: string | null;
-    area: string | null; slots: string[]; message: string | null; status: string; emailed: boolean; advertiser_id: number | null }
+  interface Enq { id: number; created_at: string; kind: 'advertising' | 'message'; name: string; business: string; email: string;
+    phone: string | null; type: string | null; area: string | null; slots: string[]; message: string | null; page: string | null;
+    status: string; emailed: boolean; advertiser_id: number | null }
   let all: Enq[] = [];
+  const fKind = document.getElementById('fKind') as HTMLSelectElement;
   const fStatus = document.getElementById('fStatus') as HTMLSelectElement;
+  const fText = document.getElementById('fText') as HTMLInputElement;
   const PILL: Record<string, string> = { new: 'open', replied: 'none', won: 'good', lost: 'bad' };
+  const KIND = { advertising: 'Advertising', message: 'Contact us' };
+  const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+  // the page a message was sent from comes from the sender's browser, so only a path on this site becomes a link
+  const SITE_PATH = /^\/(?!\/)\S*$/;
 
-  function render() {
-    const list = all.filter((e) => !fStatus.value || e.status === fStatus.value);
-    document.getElementById('list')!.innerHTML = list.length ? list.map((e) => `<article class="adm-card enq">
+  // the filters live in the address, so a filtered view survives a reload and can be bookmarked
+  const q = new URLSearchParams(location.search);
+  fKind.value = q.get('kind') ?? ''; fStatus.value = q.get('status') ?? ''; fText.value = q.get('q') ?? '';
+  function remember() {
+    const p = new URLSearchParams();
+    if (fKind.value) p.set('kind', fKind.value);
+    if (fStatus.value) p.set('status', fStatus.value);
+    if (fText.value.trim()) p.set('q', fText.value.trim());
+    history.replaceState(null, '', location.pathname + (p.size ? `?${p}` : ''));
+  }
+
+  // how many of each form, and how many new, shown in the dropdown
+  function counts() {
+    const n = (k?: string) => all.filter((e) => !k || e.kind === k);
+    const label = (xs: Enq[]) => { const fresh = xs.filter((e) => e.status === 'new').length; return ` (${xs.length}${fresh ? `, ${fresh} new` : ''})`; };
+    fKind.options[0].text = 'All forms' + label(n());
+    fKind.options[1].text = 'Advertising enquiries' + label(n('advertising'));
+    fKind.options[2].text = 'Contact us messages' + label(n('message'));
+  }
+
+  function card(e: Enq) {
+    const msg = e.kind === 'message';
+    const subject = msg ? 'Re: your message to Yorkshire School Checker' : 'Advertising on Yorkshire School Checker';
+    // a message is only ever new or replied; won and lost are for advertising
+    const marks = msg && !['won', 'lost'].includes(e.status) ? ['new', 'replied'] : ['new', 'replied', 'won', 'lost'];
+    return `<article class="adm-card enq">
       <div class="enq-head">
-        <div><h2 class="adm-h2">${esc(e.business)}</h2><span class="sub">${esc(e.name)} · ${day(e.created_at)}${e.emailed ? '' : ' · email not sent, saved here only'}</span></div>
-        <span class="pill-s ${PILL[e.status]}">${e.status[0].toUpperCase() + e.status.slice(1)}</span>
+        <div><h2 class="adm-h2">${esc(msg ? e.name : e.business)}</h2><span class="sub">${msg ? '' : `${esc(e.name)} · `}${day(e.created_at)}${e.emailed ? '' : ' · email not sent, saved here only'}</span></div>
+        <div class="enq-pills"><span class="pill-s kind ${e.kind}">${KIND[e.kind] ?? esc(e.kind)}</span><span class="pill-s ${PILL[e.status]}">${cap(e.status)}</span></div>
       </div>
       <dl class="enq-facts">
-        <div><dt>Email</dt><dd><a href="mailto:${esc(e.email)}?subject=${encodeURIComponent('Advertising on Yorkshire School Checker')}">${esc(e.email)}</a></dd></div>
+        <div><dt>Email</dt><dd><a href="mailto:${esc(e.email)}?subject=${encodeURIComponent(subject)}">${esc(e.email)}</a></dd></div>
         ${e.phone ? `<div><dt>Phone</dt><dd><a href="tel:${esc(e.phone.replace(/\s/g, ''))}">${esc(e.phone)}</a></dd></div>` : ''}
         ${e.type ? `<div><dt>Type</dt><dd>${esc(e.type)}</dd></div>` : ''}
         ${e.area ? `<div><dt>Area</dt><dd>${esc(e.area)}</dd></div>` : ''}
         ${e.slots.length ? `<div><dt>Interested in</dt><dd>${e.slots.map(esc).join(', ')}</dd></div>` : ''}
+        ${e.page ? `<div><dt>Sent from</dt><dd>${SITE_PATH.test(e.page) ? `<a href="${esc(e.page.split('#')[0])}" target="_blank" rel="noopener">${esc(e.page)}</a>` : esc(e.page)}</dd></div>` : ''}
       </dl>
       ${e.message ? `<p class="enq-msg">${esc(e.message)}</p>` : ''}
       <div class="adm-bar">
-        <label class="sub">Mark as <select data-status="${e.id}">${['new', 'replied', 'won', 'lost'].map((s) => `<option value="${s}"${s === e.status ? ' selected' : ''}>${s[0].toUpperCase() + s.slice(1)}</option>`).join('')}</select></label>
+        <label class="sub">Mark as <select data-status="${e.id}">${marks.map((s) => `<option value="${s}"${s === e.status ? ' selected' : ''}>${cap(s)}</option>`).join('')}</select></label>
         <span class="grow"></span>
         <button class="btn-link bad" data-del="${e.id}">Delete</button>
-        ${e.advertiser_id ? `<a class="btn btn-xs" href="/admin/advertisers/?id=${e.advertiser_id}">Open advertiser</a>` : `<button class="btn btn-xs btn-dark" data-convert="${e.id}">Make advertiser</button>`}
+        ${msg ? '' : e.advertiser_id ? `<a class="btn btn-xs" href="/admin/advertisers/?id=${e.advertiser_id}">Open advertiser</a>` : `<button class="btn btn-xs btn-dark" data-convert="${e.id}">Make advertiser</button>`}
       </div>
-    </article>`).join('') : `<p class="adm-note">${all.length ? 'Nothing with that status.' : 'No enquiries yet. They arrive from the form on the advertise page.'}</p>`;
+    </article>`;
   }
 
-  async function load() { all = await api<Enq[]>('enquiries'); render(); }
-  fStatus.addEventListener('change', render);
+  function render() {
+    const words = fText.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const list = all.filter((e) => (!fKind.value || e.kind === fKind.value) && (!fStatus.value || e.status === fStatus.value)
+      && words.every((w) => [e.name, e.business, e.email, e.phone, e.message, e.page].join(' ').toLowerCase().includes(w)));
+    const filtered = !!(fKind.value || fStatus.value || words.length);
+    document.getElementById('count')!.textContent = all.length ? (filtered ? `${list.length} of ${all.length}` : `${all.length} in all`) : '';
+    document.getElementById('list')!.innerHTML = list.length ? list.map(card).join('')
+      : `<p class="adm-note">${all.length ? 'Nothing matches those filters.' : 'Nothing yet. Enquiries arrive from the form on the advertise page and the “Contact us” form at the bottom of every page.'}</p>`;
+  }
+
+  async function load() { all = await api<Enq[]>('enquiries'); counts(); render(); }
+  for (const el of [fKind, fStatus]) el.addEventListener('change', () => { remember(); render(); });
+  fText.addEventListener('input', () => { remember(); render(); });
   const list = document.getElementById('list')!;
   list.addEventListener('change', async (ev) => {
     const s = (ev.target as HTMLElement).closest<HTMLSelectElement>('[data-status]');
@@ -64,10 +114,14 @@ import Admin from '../../../layouts/Admin.astro';
 
 <!-- global: the script draws this HTML after load, which page-scoped styles don't reach -->
 <style is:global>
+  .adm-bar select#fKind { max-width: 290px; }   /* room for "Advertising enquiries (12, 3 new)" */
   .enqs { display: grid; gap: 14px; }
   .enq { display: grid; gap: 12px; }
   .enq-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
   .enq-head .adm-h2 { margin: 0; }
+  .enq-pills { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .pill-s.kind { background: var(--pale); color: var(--ink); }
+  .pill-s.kind.message { background: #EEF1FD; color: #2747D8; }
   .sub { color: var(--muted-2); font-size: 13px; }
   .enq-facts { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 0; font-size: 14px; }
   .enq-facts dt { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted-2); }

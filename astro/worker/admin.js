@@ -8,6 +8,7 @@
 //   DELETE /api/admin/ads/:id
 //   GET/POST /api/admin/advertisers, GET/PUT/DELETE /api/admin/advertisers/:id
 //   GET    /api/admin/enquiries, PUT /api/admin/enquiries/:id { status }, POST /api/admin/enquiries/:id/convert
+//          both forms' messages: kind 'advertising' (/advertise/) or 'message' (the "Contact us" form)
 //   GET    /api/admin/spots              how full each ad spot is, per area
 //   GET    /api/admin/stats?days=N       visitor and ad counts for the dashboard
 //   GET    /api/admin/school-opens?days=N  how often each school's details were opened
@@ -25,6 +26,26 @@ const STATUSES = ['draft', 'live', 'paused', 'ended'];
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 class Bad extends Error { constructor(msg, status = 400) { super(msg); this.status = status; } }
+
+// The enquiries table's later columns (migrations/0005_enquiry_kind.sql): which form it came from, and for a
+// "Contact us" message the page it was sent from. Added here the first time they're needed, so a deploy works
+// before or without the migration; SQLite has no ADD COLUMN IF NOT EXISTS, so each is checked first.
+let enquiryColumns = false;
+export async function ensureEnquiryColumns(env) {
+  if (enquiryColumns) return;
+  const { results } = await env.DB.prepare('PRAGMA table_info(enquiries)').all();
+  const have = new Set(results.map((c) => c.name));
+  const add = [
+    ['kind', `ALTER TABLE enquiries ADD COLUMN kind TEXT NOT NULL DEFAULT 'advertising'`],
+    ['page', 'ALTER TABLE enquiries ADD COLUMN page TEXT'],
+  ];
+  for (const [col, sql] of add) {
+    if (have.has(col)) continue;
+    // another request may add it at the same moment
+    try { await env.DB.prepare(sql).run(); } catch (e) { if (!/duplicate column/i.test(String(e?.message))) throw e; }
+  }
+  enquiryColumns = true;
+}
 
 // An ad row as the admin sees it
 function shapeAd(r) {
@@ -213,9 +234,10 @@ async function advertisers(request, env, parts) {
 
 async function enquiries(request, env, parts) {
   const m = request.method, id = parts[0] ? Number(parts[0]) : null;
+  await ensureEnquiryColumns(env);
   if (!id && m === 'GET') {
     const { results } = await env.DB.prepare('SELECT * FROM enquiries ORDER BY created_at DESC, id DESC').all();
-    return results.map((r) => ({ ...r, slots: parse(r.slots) ?? [], emailed: !!r.emailed }));
+    return results.map((r) => ({ ...r, kind: r.kind ?? 'advertising', slots: parse(r.slots) ?? [], emailed: !!r.emailed }));
   }
   if (!id) throw new Bad('Not found', 404);
   const row = await env.DB.prepare('SELECT * FROM enquiries WHERE id = ?').bind(id).first();
@@ -229,6 +251,7 @@ async function enquiries(request, env, parts) {
   if (!parts[1] && m === 'DELETE') { await env.DB.prepare('DELETE FROM enquiries WHERE id = ?').bind(id).run(); return { ok: true }; }
   if (parts[1] === 'convert' && m === 'POST') {
     if (row.advertiser_id) return { advertiserId: row.advertiser_id };
+    if (row.kind === 'message') throw new Bad('Only advertising enquiries can be made into an advertiser.');
     const notes = [row.type && `Type: ${row.type}`, row.area && `Area: ${row.area}`, parse(row.slots)?.length && `Interested in: ${parse(row.slots).join(', ')}`, row.message]
       .filter(Boolean).join('\n');
     const a = await env.DB.prepare('INSERT INTO advertisers (name, contact_name, email, phone, notes) VALUES (?, ?, ?, ?, ?) RETURNING id')

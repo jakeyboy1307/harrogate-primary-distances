@@ -2,13 +2,14 @@
 //   GET  /api/sponsors  the ads running today, for the ad slots on the site (from the DB binding, a D1 database)
 //   POST /api/enquiry   the advertising enquiry form on /advertise/: saved to the database, then emailed with
 //                       Cloudflare Email Service (the ENQUIRY binding). Under `wrangler dev` nothing is sent.
-//   POST /api/message   the "Send us a message" form (src/components/Feedback.astro): emailed the same way, with
-//                       Reply-To set to the sender, so a reply goes straight back to them. Not saved anywhere.
+//   POST /api/message   the "Contact us" form (src/components/Feedback.astro): saved to the same enquiries table
+//                       (kind 'message'), then emailed the same way, with Reply-To set to the sender, so a reply
+//                       goes straight back to them. Both kinds show in the admin under Enquiries.
 //   /api/report*        the school strategy report for parents, and its emails (worker/reports.js)
 //   /admin, /api/admin/* only for a signed-in admin (worker/auth.js); everyone else gets "not allowed".
 // The live site and previews use separate databases (see wrangler.jsonc), so preview data never shows live.
 
-import { adminApi } from './admin.js';
+import { adminApi, ensureEnquiryColumns } from './admin.js';
 import { network, ownNetworks } from './networks.js';
 import { reportsApi, reportsCron } from './reports.js';
 import { adminEmail } from './auth.js';
@@ -134,17 +135,32 @@ async function message(request, env) {
   if (b.website) return json({ ok: true });   // the hidden field: a bot, so pretend it worked
   const f = { name: clip(b.name, 120), email: clip(b.email, 200), message: clip(b.message, 5000), page: clip(b.page, 200) };
   if (!f.name || !EMAIL_RE.test(f.email) || !f.message) return json({ error: 'fields' }, 400);
+
+  // saved first, like an advertising enquiry, so a message isn't lost if the email fails
+  let id = null;
+  if (env.DB) {
+    try {
+      await ensureEnquiryColumns(env);
+      const r = await env.DB.prepare(
+        `INSERT INTO enquiries (kind, name, business, email, message, page) VALUES ('message', ?, '', ?, ?, ?) RETURNING id`,
+      ).bind(f.name, f.email, f.message, f.page || null).first();
+      id = r?.id ?? null;
+    } catch (e) { console.error('message save failed', e); }
+  }
+  let emailed = false;
   try {
     await env.ENQUIRY.send({
       to: TO, from: FROM, replyTo: f.email,
       subject: `Message from the site: ${f.name}`.replace(/[\r\n]+/g, ' ').slice(0, 150),
       text: [`Name: ${f.name}`, `Email: ${f.email}`, `Sent from: ${f.page || 'not known'}`, '', f.message].join('\n'),
     });
+    emailed = true;
+    if (id != null) await env.DB.prepare('UPDATE enquiries SET emailed = 1 WHERE id = ?').bind(id).run();
   } catch (e) {
     console.error('message email failed', e);
-    return json({ error: 'send' }, 502);
   }
-  return json({ ok: true });
+  // it counts as received if it was saved or emailed
+  return id != null || emailed ? json({ ok: true }) : json({ error: 'send' }, 502);
 }
 
 // what anyone who isn't a signed-in admin sees at /admin

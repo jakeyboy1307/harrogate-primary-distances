@@ -1,7 +1,8 @@
 ---
 // The footer's "Contact us" button and its popup, also opened by the About page's "Send us a message". Messages go
-// to the site's Worker (POST /api/message, worker/index.js), which emails them to the site owner with Reply-To set
-// to the sender. Nothing is saved; privacy.astro says so.
+// to the site's Worker (POST /api/message, worker/index.js), which saves them with the advertising enquiries (the
+// admin's Enquiries page, filterable by form) and emails them to the site owner with Reply-To set to the sender.
+// privacy.astro says so.
 ---
 <button type="button" class="feedback-btn" id="fbOpen" aria-haspopup="dialog">Contact us</button>
 
