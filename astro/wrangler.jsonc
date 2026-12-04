@@ -3,6 +3,9 @@
 // and deploy command "npx wrangler deploy". The name must match the Worker's name in Cloudflare.
 {
   "name": "yorkshire-school-checker",
+  // the Cloudflare account the site lives in, so wrangler on a machine signed in to several accounts can't pick
+  // the wrong one (sign in for this folder with the "ysc" auth profile: npx wrangler auth activate ysc .)
+  "account_id": "c431cb58f856de5268ea8dc566ab7b13",
   "compatibility_date": "2026-10-01",
   // only /api/* and /admin run the Worker code; everything else is a static file
   "main": "worker/index.js",
