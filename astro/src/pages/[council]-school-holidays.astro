@@ -9,7 +9,7 @@ import { url } from '../lib/url';
 import { AREA_INFO, listOf } from '../lib/specs';
 import { areasOf } from '../lib/hubs';
 import { townPages } from '../lib/towns';
-import { HOLIDAYS, christmas, dateOnly, day, easter, live, range, rows, schoolsPageOf, short, summerFrom, summerTo, type Holidays } from '../lib/holidays';
+import { HOLIDAYS, brief, christmas, dateOnly, day, easter, live, range, rows, schoolsPageOf, short, summerFrom, summerTo, type Holidays } from '../lib/holidays';
 
 export function getStaticPaths() {
   return HOLIDAYS.map((h) => ({ params: { council: h.slug.replace(/-school-holidays$/, '') }, props: { h } }));
@@ -30,8 +30,8 @@ const someplaces = places.slice(0, 8);
 // Titles lead with "term dates": in Serpstat's UK figures (2 December 2026) "<council> term dates" is searched far
 // more than "<council> school holidays" (Sheffield 1,600 a month, Leeds 1,000, East Riding 1,000, North Yorkshire 720).
 const h1 = `${h.name} term dates ${first}${second ? ` and ${second}` : ''}: school holidays and half terms`;
-const title = `${h.name} term dates ${first}${second ? ` and ${second}` : ''}: school holidays and half terms · Yorkshire School Checker`;
-const description = `${h.name} term dates and school holidays for ${now.label}${later ? ` and ${later.label}` : ''}: half terms, Christmas, Easter and summer, copied from the council’s own dates${someplaces.length ? ` for schools in ${listOf(someplaces.slice(0, 5))} and across ${h.name}` : ''}.`;
+// Short enough for Google to show whole (Base leaves our name off when it won't fit).
+const title = `${h.name} term dates ${first}${second ? ` & ${second}` : ''}: school holidays`;
 const lede = `Every half term and holiday for council schools in ${h.name}${someplaces.length ? `, including ${listOf(someplaces)}` : ''}, copied from the council’s own dates and checked on ${checked}. Academies, free schools and voluntary aided schools can set their own, so check with your school.`;
 
 // the holidays as data for the "next holiday" line, which the browser works out from today's date
@@ -40,6 +40,22 @@ const breaks = h.years.flatMap((yr, i) => [
   ['Easter holidays', easter(yr), range(easter(yr))], ['May half term', yr.may, range(yr.may)],
   ['Summer holidays', [summerFrom(yr), summerTo(h, i)], `from ${day(summerFrom(yr))}${h.years[i + 1] ? `, back ${day(h.years[i + 1].autumn[0])}` : ''}`],
 ] as [string, [string, string], string][]).map(([what, [a, b], text]) => ({ what, a, b, text }));
+
+// The search result snippet gives the dates themselves. Most searches that find these pages ask for one holiday
+// ("easter holidays 2027", "february half term 2027", Search Console, November 2026) and a page at position 8 that
+// only promised "half terms, Christmas, Easter and summer" got clicked 0.2% of the time. So: the next holidays from
+// the day the site is built, as many as fit in about 155 characters. The monthly date check rebuilds the site.
+const built = new Date().toISOString().slice(0, 10);
+const SNIP: Record<string, string> = { 'October half term': 'Oct half term', 'Christmas holidays': 'Christmas', 'February half term': 'Feb half term', 'Easter holidays': 'Easter', 'May half term': 'May half term' };
+const next = breaks.filter((b) => b.b >= built).map((b) => b.what === 'Summer holidays'
+  ? `summer from ${brief([b.a, b.a]).replace(/^\d+–/, '')}` : `${SNIP[b.what]} ${brief([b.a, b.b])}`);
+const lead = `${h.name} school holidays ${first}: `;
+const tail = second ? ` Plus ${second}.` : '';
+let picked: string[] = [];
+for (const n of next) { if ((lead + [...picked, n].join(', ') + '.' + tail).length > 158) break; picked.push(n); }
+const description = picked.length
+  ? `${lead}${picked.join(', ')}.${tail}`
+  : `${h.name} term dates and school holidays for ${now.label}${later ? ` and ${later.label}` : ''}: half terms, Christmas, Easter and summer.`;
 
 const faqs: [string, string][] = [
   [`When are the ${h.name} half terms in ${now.label}?`,

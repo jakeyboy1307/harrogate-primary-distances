@@ -7,9 +7,16 @@ import { HOLIDAYS, live } from '../lib/holidays';
 import { COUNCILS } from '../lib/engine';
 import { url } from '../lib/url';
 import { AREA_INFO, COVERED, councilLabel } from '../lib/specs';
-// tells search engines the site's name, shown above the link in results, and what it does, for AI search tools
-const siteSchema = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Yorkshire School Checker', url: new URL(import.meta.env.BASE_URL, Astro.site).href,
-  description: `A free school catchment checker for primary schools in ${COVERED}: put in a postcode to see your catchment school and your chances of a Reception place at every primary school nearby, from the councils’ own admissions figures.` };
+import { BRAND, orgSchema } from '../lib/brand';
+// tells search engines the site's name, shown above the link in results, and what it does, for AI search tools;
+// the Organization (lib/brand.ts) says who runs it, with the logo, so a search for the name finds this site
+const home = new URL(import.meta.env.BASE_URL, Astro.site).href;
+const siteDescription = `A free school catchment checker for primary schools in ${COVERED}: put in a postcode to see your catchment school and your chances of a Reception place at every primary school nearby, from the councils’ own admissions figures.`;
+const org = orgSchema(Astro.site, siteDescription);
+const siteSchema = { '@context': 'https://schema.org', '@graph': [
+  { '@type': 'WebSite', '@id': `${home}#website`, name: BRAND, url: home, inLanguage: 'en-GB', description: siteDescription, publisher: { '@id': org['@id'] } },
+  org,
+] };
 const ny = COUNCILS['North Yorkshire'], cyc = COUNCILS.York;
 // the questions behind the searches parents make before they use the checker. The first is what parents ask AI
 // tools, which on 2 December 2026 answered it with the councils' catchment maps and named no checker (SEO.md section 10).
@@ -33,7 +40,7 @@ const termYears = [...new Set(HOLIDAYS.map(live).flatMap((h) => h.years.map((y) 
   .map((l) => l.replace(' to ', '-').replace(/-20(\d\d)$/, '-$1')).join(' and ');
 const aboutSchema = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: about.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a.replace(/<[^>]+>/g, '') } })) };
 ---
-<Base title="School catchment checker for Yorkshire primary schools · Yorkshire School Checker" description={`Free school catchment checker for primary schools in ${COVERED}. Find your catchment school and your chances at every primary school by postcode, from up to four years of Reception offers.`} active="find">
+<Base title="Yorkshire School Checker: primary school catchment checker" description="Free catchment checker for Yorkshire primary schools. Put in your postcode to see your catchment school and your chances at every school nearby." active="find">
   <script slot="head" is:inline type="application/ld+json" set:html={JSON.stringify([siteSchema, aboutSchema])} />
 
   <!-- ONBOARDING -->

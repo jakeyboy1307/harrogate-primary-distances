@@ -187,6 +187,11 @@ export function day(s: string, year = true) {
 }
 // "Monday 26 October to Friday 30 October 2026", the year once unless it changes
 export const range = ([a, b]: Span) => `${day(a, a.slice(0, 4) !== b.slice(0, 4))} to ${day(b)}`;
+// "15–19 Feb" or "21 Dec–1 Jan", for search result snippets, where every character counts
+export function brief([a, b]: Span) {
+  const x = at(a), z = at(b), mon = (d: Date) => MONTHS[d.getUTCMonth()].slice(0, 3);
+  return a.slice(0, 7) === b.slice(0, 7) ? `${x.getUTCDate()}–${z.getUTCDate()} ${mon(z)}` : `${x.getUTCDate()} ${mon(x)}–${z.getUTCDate()} ${mon(z)}`;
+}
 // "26 to 30 October 2026", for answers in a sentence
 export function short([a, b]: Span) {
   const x = at(a), z = at(b);

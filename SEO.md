@@ -293,3 +293,33 @@ page; it links each council's page and `/areas/` instead. Watch the January re-c
 **Re-check in January:** the same questions through treg cost about $0.03 in all (ChatGPT $0.0028 each, AI Overview
 $0.0015 each). Call slow ChatGPT checks with the CLI (`treg --json call cloro.ai-search.chatgpt.scrape`), not MCP:
 MCP calls timed out and their answers expired before they could be read.
+
+## 11. Search Console, first look (4 December 2026)
+
+Search Console and Google Analytics are now connected in treg, so Claude can read them directly
+(`google-search-console.performance`, property `sc-domain:yorkshireschoolchecker.co.uk`). Last 28 days:
+
+| Pages | Impressions | Clicks | Click rate | Average position |
+|---|---|---|---|---|
+| Term dates (16) | 18,897 | 38 | **0.2%** | 8.3 |
+| Area and town (154) | 3,614 | 50 | 1.4% | 15.2 |
+| Schools (325) | 1,384 | 49 | 3.5% | 15.6 |
+| Home | 267 | 11 | 4.1% | 9.0 |
+
+Impressions went from almost none to about 2,000 to 2,600 a day from 21 November. **The term date pages show up
+but don't get clicked.** The searches are mostly about one holiday, nationally worded: "easter holidays 2027" (625),
+"school holidays 2027" (586), "february half term 2027" (581), "may half term 2027" (259). The old snippet promised
+"half terms, Christmas, Easter and summer" without giving a single date.
+
+**Changed 4 December:**
+- Term date pages: the description now gives the next holidays' dates ("Christmas 21 Dec–1 Jan, Feb half term
+  15–19 Feb, Easter 5–16 Apr…"), worked out from `lib/holidays.ts` on each build, and the title is shorter
+  ("Leeds term dates 2026-27 & 2027-28: school holidays"). Check the click rate in early January; at position 8 it
+  should be 2% or more.
+- Titles: Base adds " · Yorkshire School Checker" only when the whole title fits in 65 characters. School, town and
+  area titles drop their filler ending (", map and Ofsted") when they're too long.
+- Descriptions: written to fit 160 characters; Base ends any longer one at its last whole sentence or clause.
+- Home page: titled "Yorkshire School Checker: primary school catchment checker", with an Organization (logo, Mammoth
+  Websites as parent) linked to the WebSite schema, shared with the about page (`lib/brand.ts`). Add the site's own
+  social profiles to `SAME_AS` there as they're made.
+- No Google Business Profile: Google doesn't allow them for online-only businesses.

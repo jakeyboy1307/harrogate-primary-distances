@@ -11,7 +11,26 @@ import '../styles/global.css';
 // index: false keeps a page out of search results (the 404 page)
 // track: the name the visitor counts use for this page, when it isn't the address (the 404 page)
 interface Props { title: string; description: string; active?: 'plan' | 'find' | 'how'; index?: boolean; track?: string }
-const { title, description, active, index = true, track } = Astro.props;
+const { title: given, description, active, index = true, track } = Astro.props;
+// Google shows about 60 characters of a title. The site name goes on the end only when the whole title still fits,
+// so a long title keeps the words people search for (school, town, "term dates 2026-27") rather than our name; Google
+// shows the site's name above every result anyway, from the WebSite schema on the home page.
+const SUFFIX = ' · Yorkshire School Checker';
+const bare = given.endsWith(SUFFIX) ? given.slice(0, -SUFFIX.length) : given;
+const title = bare.includes('Yorkshire School Checker') || (bare + SUFFIX).length > 65 ? bare : bare + SUFFIX;
+// Google shows about 155 to 160 characters of a description and cuts the rest mid-word. A longer one is ended here
+// at the last whole clause that fits (a comma, colon or full stop), so the snippet reads as a finished sentence.
+function fit(d: string, max = 160) {
+  if (d.length <= max) return d;
+  const cut = d.slice(0, max - 1);
+  // a whole sentence if one fits, else the last whole clause
+  const sentence = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('? '));
+  if (sentence > 60) return cut.slice(0, sentence + 1);
+  const clause = Math.max(cut.lastIndexOf(', '), cut.lastIndexOf(': '));
+  if (clause > 90) return cut.slice(0, clause) + '.';
+  return cut.slice(0, cut.lastIndexOf(' ')) + '…';
+}
+const desc = fit(description);
 // the one address search engines should list, whichever host served the page (www, workers.dev)
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 // the picture card shown when a link is shared on WhatsApp, Facebook and the like
@@ -47,13 +66,13 @@ const shareImage = new URL(url('share.png'), Astro.site).href;
     <script is:inline async src="https://www.googletagmanager.com/gtm.js?id=GTM-T5VDVN69"></script>
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>{title}</title>
-    <meta name="description" content={description} />
+    <meta name="description" content={desc} />
     {index ? <link rel="canonical" href={canonical} /> : <meta name="robots" content="noindex" />}
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Yorkshire School Checker" />
     <meta property="og:locale" content="en_GB" />
     <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
+    <meta property="og:description" content={desc} />
     {index && <meta property="og:url" content={canonical} />}
     <meta property="og:image" content={shareImage} />
     <meta property="og:image:width" content="1200" />

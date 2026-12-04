@@ -54,8 +54,15 @@ const cmpLines = [
 
 // a name with a town on the end reads better with a colon: "St Peter's Primary School, Harrogate: catchment area..."
 const joiner = p.name.includes(',') ? ': ' : ' ';
-const title = `${p.name}${joiner}catchment area, Ofsted and admissions · Yorkshire School Checker`;
-const description = `Is your home in the ${p.short} catchment area? See who got a place at ${p.name}${where ? ` ${where}` : ''} each year, its Ofsted rating, and check your chances by postcode.`;
+// The school's name first (what parents search), then the longest ending that keeps the title within the ~65
+// characters Google shows; Base adds the site's name only if there's room.
+const title = [', Ofsted and admissions', ' and Ofsted', ''].map((end) => `${p.name}${joiner}catchment area${end}`).find((t) => t.length <= 65)
+  ?? `${p.name}${joiner}catchment area`;
+// the same for the description: the fullest wording that fits in the ~160 characters Google shows
+const description = [
+  `${p.name}${where ? ` ${where}` : ''}: is your home in its catchment area? See who got a place each year, its Ofsted rating and your chances by postcode.`,
+  `${p.name}: is your home in its catchment area? See who got a place each year, its Ofsted rating and your chances by postcode.`,
+].find((d) => d.length <= 160) ?? `${p.name}: who got a place each year, its Ofsted rating and your chances by postcode.`;
 
 // how far from the school children got in, for the page and the questions
 const reach = dists.length

@@ -7,6 +7,7 @@ import { COUNCILS } from '../lib/engine';
 import { dataDate, loadAll } from '../lib/areas';
 import { HUBS } from '../lib/hubs';
 import { AREA_INFO, COVERED } from '../lib/specs';
+import { orgSchema } from '../lib/brand';
 
 const schools = loadAll().length.toLocaleString('en-GB');
 const councils = Object.keys(COUNCILS).length;
@@ -15,11 +16,8 @@ const refreshed = new Date(`${dataDate()}T12:00:00Z`).toLocaleDateString('en-GB'
 const pageUrl = new URL(url('about/'), Astro.site).href;
 const schema = {
   '@context': 'https://schema.org', '@type': 'AboutPage', url: pageUrl, name: 'About the Yorkshire School Checker',
-  mainEntity: {
-    '@type': 'Organization', name: 'Yorkshire School Checker', url: new URL(url(''), Astro.site).href,
-    description: `A free, independent tool showing parents their chances of a Reception place at ${schools} primary schools in ${COVERED}.`,
-    parentOrganization: { '@type': 'Organization', name: 'Mammoth Websites', url: 'https://www.mammothwebsites.co.uk' },
-  },
+  // the same Organization as the home page's (one @id), with the logo and profiles
+  mainEntity: orgSchema(Astro.site, `A free, independent tool showing parents their chances of a Reception place at ${schools} primary schools in ${COVERED}.`),
 };
 ---
 <Base title="About the Yorkshire School Checker · Yorkshire School Checker" description={`Who runs the Yorkshire School Checker, where its figures come from and how it’s paid for. A free, independent tool covering ${schools} primary schools across ${councils} councils.`}>

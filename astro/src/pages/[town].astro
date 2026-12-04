@@ -61,8 +61,13 @@ const faqs: [string, string][] = [
 ];
 
 const h1 = `Primary schools in ${t.label}`;
-const title = `Primary schools in ${t.label}: catchments, Ofsted and places · Yorkshire School Checker`;
-const description = `All ${schools.length} primary schools ${where}: which are hardest to get into, which took everyone, Ofsted ratings, catchment areas and the dates for Reception in September 2027.`;
+// within the ~65 characters Google shows of a title and ~160 of a description (Base adds our name if there's room)
+const title = [': catchments, Ofsted and places', ': catchments and Ofsted', ''].map((end) => `Primary schools in ${t.label}${end}`).find((x) => x.length <= 65)
+  ?? `Primary schools in ${t.label}`;
+const description = [
+  `All ${schools.length} primary schools ${where}: the hardest to get into, Ofsted ratings, catchment areas and how to apply for Reception 2027.`,
+  `All ${schools.length} primary schools in and around ${t.label}: the hardest to get into, Ofsted ratings, catchment areas and how to apply for Reception 2027.`,
+].find((d) => d.length <= 160) ?? `All ${schools.length} primary schools in and around ${t.label}: the hardest to get into, Ofsted ratings and catchment areas.`;
 const lede = `The ${inWords} in ${t.label}, and the ${t.near.length} nearest ${t.kind === 'suburb' ? 'around it' : 'in the villages around it'}: who got a place each year, Ofsted ratings and how to find your catchment school. Part of the <a href="${url(area.page)}">${area.name} primary schools</a> guide.`;
 const groups = [
   { label: `In ${t.name}`, note: `Within ${t.kind === 'town' ? 'a mile and a half' : t.kind === 'village' ? 'a mile' : 'three quarters of a mile'} of the centre of ${t.name}.`, schools: t.core },

@@ -73,8 +73,8 @@ const faqs: [string, string][] = [
 const faqSchema = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqs.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) };
 const years = labels.map(yearLabel);
 ---
-<Base title={`Yorkshire school term dates ${years.join(' and ')}: every council’s half terms · Yorkshire School Checker`}
-  description={`School term dates and holidays for ${years.join(' and ')} across ${all.length} Yorkshire councils, side by side: every half term, Christmas, Easter and summer, copied from the councils’ own dates.`}>
+<Base title={`Yorkshire school term dates ${years.join(' & ')}, by council`}
+  description={`School term dates and holidays for ${years.join(' and ')} across ${all.length} Yorkshire councils, side by side: every half term, Christmas, Easter and summer.`}>
   <script slot="head" is:inline type="application/ld+json" set:html={JSON.stringify(faqSchema)} />
 
   <section class="how-hero wrap td-hero">

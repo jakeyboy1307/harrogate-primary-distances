@@ -3,7 +3,7 @@ import Base from '../layouts/Base.astro';
 import Faqs from '../components/Faqs.astro';
 import { url } from '../lib/url';
 import { COUNCILS, placesGo } from '../lib/engine';
-import { AREA_INFO, COVERED, NY_PLACES } from '../lib/specs';
+import { AREA_INFO, NY_PLACES } from '../lib/specs';
 const ny = COUNCILS['North Yorkshire'], cyc = COUNCILS.York;
 // every council except North Yorkshire and York (whose orders section 2 spells out), with the order its places go in
 const others = Object.entries(COUNCILS).filter(([k]) => k !== 'North Yorkshire' && k !== 'York').map(([, c]) => c)
@@ -79,7 +79,7 @@ const phrases = [
   ['“By the school’s own rules”', 'Academies, voluntary aided and foundation schools decide their own order. Faith schools may put church members first.'],
 ];
 ---
-<Base title="How do school catchment areas work? · Yorkshire School Checker" description={`How school catchment areas work in ${COVERED}: what your catchment school is, where to find the catchment area map, who gets a Reception place first, and what “last place” means.`} active="how">
+<Base title="How do school catchment areas work? · Yorkshire School Checker" description={`How school catchment areas work in Yorkshire: what your catchment school is, where to find the catchment area map, who gets a Reception place first, and what “last place” means.`} active="how">
   <script slot="head" is:inline type="application/ld+json" set:html={JSON.stringify(faqSchema)} />
   <section class="how-hero wrap">
     <div>
