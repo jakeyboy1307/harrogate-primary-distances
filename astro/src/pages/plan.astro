@@ -12,11 +12,6 @@ import { url } from '../lib/url';
     <div class="sticky-note" id="countdown"><b id="cdNum"></b><span id="cdText"></span></div>
   </section>
 
-  <section class="timeline wrap" aria-label="Key dates">
-    <div class="tl-track"><div class="tl-progress" id="tlProgress"></div></div>
-    <ol class="tl-steps" id="tlSteps"></ol>
-  </section>
-
   <section class="board wrap">
     <section class="plist" aria-labelledby="plTitle">
       <div class="plist-head">
@@ -58,6 +53,13 @@ import { url } from '../lib/url';
     </div>
   </section>
 
+  <!-- the key dates come after the list, so the list and the report card are the first thing a parent sees -->
+  <section class="timeline wrap" aria-labelledby="tlTitle">
+    <h2 class="tl-title" id="tlTitle">Your key dates</h2>
+    <div class="tl-track"><div class="tl-progress" id="tlProgress"></div></div>
+    <ol class="tl-steps" id="tlSteps"></ol>
+  </section>
+
   <section class="ready wrap" id="ready" hidden aria-labelledby="readyTitle">
     <div class="ready-head">
       <div><h2 id="readyTitle">Get ready for September</h2>
@@ -93,7 +95,7 @@ import { url } from '../lib/url';
   const step = !saved ? 0 : ds.phase === 'open' ? 1 : ds.phase === 'closed' ? 2 : 3;
   const steps = [
     ['Check your postcode', saved ? `We found schools near ${saved.place.label === 'your location' ? 'you' : saved.place.label}.` : 'See every school you could apply for.', saved ? 'Done' : 'Start here'],
-    [`Visit and pick ${NUM[listMax()]}`, 'Book a look round, then rank what you liked below.', 'You’re here'],
+    [`Visit and pick ${NUM[listMax()]}`, 'Book a look round, then rank what you liked in your list above.', 'You’re here'],
     ['Send the council form', `Apply online with <a href="${cn.apply}" target="_blank" rel="noopener">${cn.name}</a>, putting your schools in your order.`, 'Fri 15 January'],
     ['Offer day', 'You’ll hear which school has a place for your child.', 'Fri 16 April'],
   ];
