@@ -7,7 +7,7 @@ import { url } from '../lib/url';
   <section class="plan-hero wrap">
     <div>
       <h1>Your plan</h1>
-      <p class="lede" id="planLede">Here’s your plan for a Reception place in September 2027, with your schools and the dates that matter.</p>
+      <p class="lede" id="planLede">Your Reception plan for September 2027: your schools in order and the dates that matter.</p>
     </div>
     <div class="sticky-note" id="countdown"><b id="cdNum"></b><span id="cdText"></span></div>
   </section>
@@ -224,7 +224,7 @@ import { url } from '../lib/url';
   });
 
   if (saved) {
-    $('#planLede').textContent = `Here’s your plan for a Reception place in September 2027, with your schools for ${saved.place.label === 'your location' ? 'your location' : saved.place.label} and the dates that matter.`;
+    $('#planLede').textContent = `Your Reception plan for September 2027: your schools near ${saved.place.label === 'your location' ? 'you' : saved.place.label} and the dates that matter.`;
     const shapes = await loadCatchments(saved.place.ll, saved.radius).then(() => true, () => false);
     near = prepareSearch(schools, catches, saved.place, saved.radius).near;
     // couldn't fetch the catchments: say "not checked" rather than "outside it"
