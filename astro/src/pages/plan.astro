@@ -49,7 +49,6 @@ import { url } from '../lib/url';
         </form>
         <div class="report-done" id="reportDone" hidden></div>
       </section>
-      <div class="pool" id="pool"></div>
     </div>
   </section>
 
@@ -73,9 +72,9 @@ import { url } from '../lib/url';
 </Base>
 
 <script>
-  import { addWalking, council, dateState, esc, fmt, loadCatchments, loadData, ORDER, prepareSearch, scoreAll, type Mode, type School, NUM } from '../lib/engine';
-  import { addedText, addLabel, addSchool, backupOf, getList, getSearch, onListChange, ordinal, rankOf, listMax } from '../lib/store';
-  import { $, chip, ICON, shortName, toast, vOf } from '../lib/ui';
+  import { addWalking, council, dateState, esc, loadCatchments, loadData, prepareSearch, scoreAll, type Mode, type School, NUM } from '../lib/engine';
+  import { getList, getSearch, onListChange, ordinal, rankOf, listMax } from '../lib/store';
+  import { $, chip, ICON, shortName } from '../lib/ui';
   import { initPanel, openPanel, refreshPanel } from '../lib/panel';
   import { initPList, renderPList } from '../lib/plist';
   import { url } from '../lib/url';
@@ -119,7 +118,7 @@ import { url } from '../lib/url';
   // ---------- list ----------
   initPanel({ order: () => getList().map((d) => byUrn.get(d)!.id), byId: (id) => schools[id], mode, home: () => saved?.place.ll ?? null });
   const plOpts = { el: $<HTMLOListElement>('#slots'), backups: $<HTMLOListElement>('#backups'), byUrn: (d: number) => byUrn.get(d), mode, onOpen: (s: School) => openPanel(s.id),
-    emptyText: getList().length ? 'Add another from “Also near you”, or leave it blank. You don’t have to use every choice.' : 'Your list is empty. Add schools from Find schools or from the list here.', big: true };
+    emptyText: getList().length ? 'Add another from Find schools, or leave it blank. You don’t have to use every choice.' : 'Your list is empty. Add schools from Find schools or from the list here.', big: true };
   initPList(plOpts);
 
   function render() {
@@ -150,17 +149,7 @@ import { url } from '../lib/url';
     const partners = base ? sponsorsFor('plan', adAreasOf(base)) : [];
     $('#ready').hidden = !partners.length;
     $('#readyGrid').innerHTML = partners.map((s) => adCard(s, 'plan', 'Sponsored')).join('');
-    // also near you
-    const pool = near.filter((s) => !rankOf(s.urn) && !backupOf(s.urn)).sort((a, b) => ORDER[vOf(a)] - ORDER[vOf(b)] || (a.straight ?? 0) - (b.straight ?? 0)).slice(0, 5);
-    $('#pool').innerHTML = !saved || !pool.length ? '' : `<div class="pool-head"><h2>Also near you</h2><span class="hand">tap one to look closer</span></div>`
-      + pool.map((s) => `<div class="pool-row"><button type="button" class="name" data-open="${s.id}">${esc(shortName(s.name))}</button><span class="mi">${esc(fmt(s.used ?? s.straight))}</span>
-          <button type="button" class="btn btn-sm pool-add" data-add="${s.urn}">${addLabel()}</button></div>`).join('');
   }
-  $('#pool').addEventListener('click', (e) => {
-    const t = e.target as HTMLElement, o = t.closest<HTMLElement>('[data-open]'), a = t.closest<HTMLElement>('[data-add]');
-    if (o) openPanel(+o.dataset.open!);
-    if (a) toast(addedText(+a.dataset.add!, addSchool(+a.dataset.add!)));
-  });
   onListChange(() => { if (saved) scoreAll(scored(), mode()); render(); });
 
   const scored = () => [...new Set([...near, ...getList().map((d) => byUrn.get(d)!).filter(Boolean)])];

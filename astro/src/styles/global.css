@@ -340,6 +340,19 @@ label.pill, select { cursor: pointer; }
 .pop-acts { display: flex; gap: 8px; }
 .pop-acts .btn, .pop-acts .rank-pill { flex: 1; white-space: nowrap; font-size: 14px; padding: 10px 12px; text-align: center; }
 /* no map on phones: the list and the school panel do that job */
+/* also near you, under the map: left-aligned, two columns, so a long list doesn't stretch the page */
+.near-pool { max-width: 980px; margin-top: 40px; }
+.pool-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; padding-bottom: 12px; }
+.pool-head h2 { font-size: 32px; }
+.pool-head .hand { font-size: 24px; transform: rotate(-3deg); }
+.pool-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; }
+.pool-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line-2); }
+.pool-row .pin { width: 14px; height: 14px; border-width: 2px; border-radius: 5px; box-shadow: none; }
+.pool-who { display: grid; gap: 2px; min-width: 0; }
+.pool-row button.name { background: none; border: 0; padding: 0; text-align: left; font-weight: 600; font-size: 16px; color: var(--ink); cursor: pointer; }
+.pool-row button.name:hover { text-decoration: underline; }
+.pool-row .mi { font-size: 14px; color: var(--muted); }
+.pool-add { justify-self: end; white-space: nowrap; }
 @media (max-width: 760px) { .map-wrap { display: none !important; } }
 @media (max-width: 1100px) { .map-frame { height: min(640px, calc(100vh - 40px)); height: min(640px, calc(100dvh - 40px)); } .map-drawer { width: 280px; } }
 
@@ -485,16 +498,6 @@ body.panel-open { overflow: hidden; }
 .report-tick.invalid span { color: var(--bad); font-weight: 600; }
 .report-tick.invalid input { outline: 2px solid var(--bad); outline-offset: 2px; border-radius: 4px; }
 .report-done p { font-size: 16px; line-height: 1.5; color: var(--muted); }
-.pool { display: grid; gap: 4px; margin-top: 28px; }
-.pool-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; padding-bottom: 8px; }
-.pool-head h2 { font-size: 24px; }
-.pool-head .hand { font-size: 24px; transform: rotate(-3deg); }
-.pool-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 14px 0; border-top: 1px solid var(--line-2); }
-.pool-row:last-child { border-bottom: 1px solid var(--line-2); }
-.pool-row button.name { background: none; border: 0; padding: 0; text-align: left; font-weight: 600; font-size: 16px; }
-.pool-row .mi { font-size: 14px; color: var(--muted); }
-.pool-row .v { text-align: right; font-size: 14px; font-weight: 700; }
-.pool-add { justify-self: end; white-space: nowrap; }
 .no-search { padding: 28px; border: 2px dashed var(--faint); border-radius: 18px; display: grid; gap: 14px; justify-items: start; }
 @media (max-width: 1100px) { .plan-hero h1 { font-size: 60px; } .board { grid-template-columns: 1fr; } }
 @media (max-width: 760px) {
@@ -511,8 +514,6 @@ body.panel-open { overflow: hidden; }
   .board .plist h2 { font-size: 32px; }
   .board .slot-card { padding: 12px 8px 12px 14px; }
   .board .slot-name { font-size: 16px; }
-  .pool-row { grid-template-columns: minmax(0, 1fr) auto; }
-  .pool-row .mi { display: none; }
 }
 
 /* ---------- how places work ---------- */

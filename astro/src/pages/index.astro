@@ -221,6 +221,11 @@ const aboutSchema = { '@context': 'https://schema.org', '@type': 'FAQPage', main
           <span><i style="background:var(--none-pin)"></i>No data</span><b>Numbers are your list order</b>
         </div>
       </div>
+      <!-- schools in range that aren't on the list yet, best chance first, in two columns under the map -->
+      <section class="near-pool" id="pool" aria-labelledby="poolTitle" hidden>
+        <div class="pool-head"><h2 id="poolTitle">Also near you</h2><span class="hand">tap one to look closer</span></div>
+        <div class="pool-grid" id="poolGrid"></div>
+      </section>
     </div>
   </section>
 
@@ -329,7 +334,7 @@ const aboutSchema = { '@context': 'https://schema.org', '@type': 'FAQPage', main
 <script>
   import { addWalking, esc, lookupPostcode, loadCatchments, loadData, ORDER, plural, prepareSearch, scoreAll, type Area, type Mode, type Place, type School, type V, council, NUM, mapTipHtml } from '../lib/engine';
   import { addedText, addLabel, addSchool, backupOf, getList, getSearch, onListChange, ordinal, rankOf, setSearch, listMax } from '../lib/store';
-  import { $, $$, chip, distTxt, ICON, toast, vOf } from '../lib/ui';
+  import { $, $$, chip, distTxt, ICON, shortName, toast, vOf } from '../lib/ui';
   import { initPanel, openPanel, refreshPanel } from '../lib/panel';
   import { initPList, renderPList } from '../lib/plist';
   import { adAreasOf, adCard, areaOf, loadSponsors, sponsorsFor } from '../lib/sponsors';
@@ -469,8 +474,21 @@ const aboutSchema = { '@context': 'https://schema.org', '@type': 'FAQPage', main
          <p class="plist-note">Saved on this device. On a keyboard, select a school’s handle and use the up and down keys to move it.</p>`
       + (reportsOn ? `<a class="report-teaser" href="${url('plan/')}#report"><span class="report-tag">Free</span><b>Get your full strategy report</b>
          <span>Every school’s phone, email and Ofsted report, how popular each one is, your dates and a visit checklist, as a PDF to keep. Just your email address.</span></a>` : '');
+    drawPool();
     if (mapShown()) drawMap();
     refreshPanel();
+  }
+
+  // also near you, under the map: the schools in range not on the list or backups, best chance first, then nearest
+  function drawPool() {
+    const pool = near.filter((s) => !rankOf(s.urn) && !backupOf(s.urn))
+      .sort((a, b) => ORDER[vOf(a)] - ORDER[vOf(b)] || (a.straight ?? 0) - (b.straight ?? 0));
+    $('#pool').hidden = !pool.length;
+    $('#poolGrid').innerHTML = pool.map((s) => `<div class="pool-row">
+        <span class="pin p-${vOf(s)}" aria-hidden="true"></span>
+        <span class="pool-who"><button type="button" class="name" data-open="${s.id}">${esc(shortName(s.name))}</button><span class="mi">${esc(distTxt(s))}</span></span>
+        <button type="button" class="btn btn-sm pool-add" data-add="${s.urn}">${addLabel()}</button>
+      </div>`).join('');
   }
 
   function row(s: School, m: Mode) {
@@ -547,6 +565,11 @@ const aboutSchema = { '@context': 'https://schema.org', '@type': 'FAQPage', main
     const open = t.closest<HTMLElement>('[data-open]'), add = t.closest<HTMLElement>('[data-add]');
     if (open) openPanel(+open.dataset.open!);
     if (add) toast(addedText(+add.dataset.add!, addSchool(+add.dataset.add!)));
+  });
+  $('#poolGrid').addEventListener('click', (e) => {
+    const t = e.target as HTMLElement, o = t.closest<HTMLElement>('[data-open]'), a = t.closest<HTMLElement>('[data-add]');
+    if (o) openPanel(+o.dataset.open!);
+    if (a) toast(addedText(+a.dataset.add!, addSchool(+a.dataset.add!)));
   });
   $('#drawer').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-pin]'); if (b) map?.select(+b.dataset.pin!); });
   $('#filters').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-f]'); if (b) { filter = (b.dataset.f || null) as V | null; render(); } });
