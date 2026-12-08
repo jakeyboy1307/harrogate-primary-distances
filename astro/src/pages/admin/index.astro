@@ -28,6 +28,8 @@ const tiles = [
     <h2 class="adm-h2" style="margin:0">Visitors and ads</h2>
     <span class="grow"></span>
     <div class="seg" role="group" aria-label="Date range">
+      <button type="button" data-days="1" aria-pressed="false">Today</button>
+      <button type="button" data-days="yesterday" aria-pressed="false">Yesterday</button>
       {[7, 30, 90].map((d) => <button type="button" data-days={d} aria-pressed={d === 30 ? 'true' : 'false'}>Last {d} days</button>)}
     </div>
     <div class="dash-dates" role="group" aria-label="Or pick dates">
@@ -137,6 +139,7 @@ const tiles = [
   // today in UK time, as YYYY-MM-DD, so the picker can't go past it
   const ukToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(new Date());
   fromEl.max = toEl.max = ukToday;
+  const ukYesterday = new Date(Date.parse(ukToday + 'T12:00:00Z') - 864e5).toISOString().slice(0, 10);
   let loading = 0;
 
   // range is "days=30" for a preset, or "from=…&to=…" for picked dates
@@ -179,11 +182,11 @@ const tiles = [
     document.getElementById('schoolRows')!.innerHTML = s.schools.length ? s.schools.map((r) => `<tr><td>${esc(names.get(r.key) ?? `URN ${r.key}`)}</td><td class="r">${num(r.n)}</td></tr>`).join('') : none(2);
   }
 
-  // range buttons, and the date pickers: picking a date clears the preset
+  // range buttons (Today is days=1, Yesterday is that one date), and the date pickers: picking a date clears the preset
   const press = (b: Element | null) => document.querySelectorAll('[data-days]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
   document.querySelectorAll<HTMLButtonElement>('[data-days]').forEach((b) => b.addEventListener('click', () => {
     press(b);
-    load(`days=${b.dataset.days}`).catch((e) => toast(e.message, true));
+    load(b.dataset.days === 'yesterday' ? `from=${ukYesterday}&to=${ukYesterday}` : `days=${b.dataset.days}`).catch((e) => toast(e.message, true));
   }));
   for (const el of [fromEl, toEl]) el.addEventListener('change', () => {
     if (!fromEl.value || !toEl.value) return;

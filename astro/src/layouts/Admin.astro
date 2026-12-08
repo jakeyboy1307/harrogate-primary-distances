@@ -66,6 +66,11 @@ const menu = [
         env.classList.toggle('live', me.environment === 'production');
         env.hidden = false;
       }).catch(() => { document.getElementById('admEmail')!.textContent = 'Not signed in'; });
+      // a click anywhere in a date box opens the calendar, not only on its icon
+      document.addEventListener('click', (e) => {
+        const el = e.target as HTMLInputElement;
+        if (el instanceof HTMLInputElement && el.type === 'date' && !el.disabled && !el.readOnly) try { el.showPicker(); } catch {}
+      });
     </script>
     <style is:global>
       .adm { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; background: var(--pale); }
