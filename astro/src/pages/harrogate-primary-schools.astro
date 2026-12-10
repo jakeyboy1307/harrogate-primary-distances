@@ -1,12 +1,18 @@
 ---
 // Area page: the Harrogate district. Questions follow what people search for (Google suggestions, November 2026).
 import AreaPage from '../components/AreaPage.astro';
-import { loadArea } from '../lib/areas';
+import { loadArea, openLatest } from '../lib/areas';
 import { COUNCILS } from '../lib/engine';
 import { url } from '../lib/url';
 import { termAnswer } from '../lib/holidays';
 const schools = loadArea('north-yorkshire.json').filter((s) => s.district === 'Harrogate');
 const ny = COUNCILS['North Yorkshire'];
+// "school places harrogate" and "what schools in harrogate have reception places available" are the searches here:
+// answered from the latest year published, naming the schools in Harrogate itself that took everyone who applied
+const open = openLatest(schools);
+const openYear = Math.max(...open.map((s) => s.d.find((r) => r.s !== 'not_published')!.y));
+const openHere = open.filter((s) => s.place === 'Harrogate').map((s) => s.name.replace(/,.*$/, '').replace(/ School$/, ''));
+const listOf = (a: string[]) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}` : a[0] ?? '');
 const faqs: [string, string][] = [
   ['What is my catchment school in Harrogate?',
     `Put your postcode into the <a href="${url('')}">school catchment checker</a>. It tells you which Harrogate primary school catchment area you’re in, and your chances at every primary school nearby. Most Harrogate district primary schools have a catchment, but a few, mostly academies and faith schools, set their own rules.`],
@@ -18,6 +24,8 @@ const faqs: [string, string][] = [
     `Apply online to <a href="${ny.apply}" target="_blank" rel="noopener">North Yorkshire Council</a> by Friday 15 January 2027. You can name up to five primary schools, in the order you want them.`],
   ['When are primary school places announced?',
     'Offers go out on national offer day, Friday 16 April 2027, by email from the council.'],
+  ['Which Harrogate primary schools have Reception places available?',
+    `Nobody knows until offer day, but the last year published is the best guide. In ${openYear}, ${open.length} of the ${schools.length} Harrogate district primary schools took every child who applied${openHere.length ? `, including ${listOf(openHere)} in Harrogate itself` : ''}. They’re listed above under “Took everyone who applied”. Put your postcode into the <a href="${url('')}">checker</a> to see your chances at each school near you.`],
   ['Can my child get into a Harrogate school outside our catchment?',
     `Often, if places are left once children in the catchment have theirs. Each year the council publishes how far the last place went, and the checker compares that with your distance.`],
   ['Which are the best primary schools in Harrogate?',
@@ -33,8 +41,8 @@ const faqs: [string, string][] = [
 ];
 ---
 <AreaPage areaKey="harrogate"
-  title="Harrogate primary school catchment areas, map and Ofsted · Yorkshire School Checker"
-  description="Harrogate, Knaresborough and Ripon primary school catchment areas: find your catchment school, which schools are hardest to get into, Ofsted ratings and the 2027 Reception dates."
+  title="Harrogate primary schools: catchment areas, school places and Ofsted"
+  description="Harrogate primary schools, from Knaresborough to Ripon: find your catchment school, which had places for everyone, the hardest to get into and Ofsted ratings."
   h1="Harrogate primary schools and catchment areas"
   lede="Primary school catchment areas for every school in the Harrogate district, from Harrogate and Knaresborough to Ripon, Boroughbridge, Pateley Bridge and Masham: which are hardest to get into, which took everyone, and how to find your catchment school."
   area="Harrogate"

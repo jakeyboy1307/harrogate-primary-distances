@@ -209,12 +209,32 @@ Before 15 January, the things that bring parents in or stop pages being missed:
      80, but the largest paint (4.3 s) was now the cookie notice text, which the script only showed once it had
      loaded. An inline script now shows it straight away (same test as `lib/consent.ts`); locally the largest paint
      moved to the first paint. Applies to every page, since the notice is often the largest text on a phone.
+   - **Live after both fixes (mobile):** home 100 (everything drawn by 1.1 s); /plan/ 83, layout shift 0, but the
+     lab still puts the cookie notice's paint at about 4.1 s. That's the lab's simulation, which counts everything
+     that loaded before the notice painted, Google Tag Manager included. Left there: /plan/ isn't a search landing
+     page, and the remaining lever is loading GTM later (your call, above).
 
    Not changed: the server answers in about 2 ms; first paint on mobile (about 2.7 s) is held up by Google Tag
    Manager (181 KB, 77 KB of it unused on our pages) loading beside the CSS and fonts. Loading it after the page has
    drawn would help, at the cost of missing some very short visits in GA4: your call. The footer logos could
    save 23 KB as WebP; small and lazy-loaded, so left.
-7. **Point 21 fixes:** improve the pages sitting just off page one. (Me)
+7. **Point 21 fixes: done 10 December.** Search Console, 10 November to 9 December:
+   - **Harrogate (positions 43 to 70).** Same template as the other area pages, so the gap was links: each council
+     page is linked from all 1911 pages through the footer, but Harrogate from 78. Its searches are as big as a
+     city's ("primary schools harrogate", "school places harrogate"). Fixed: the footer now has "Primary schools in
+     the biggest towns" (Batley, Bridlington, Dewsbury, Halifax, Harrogate, Huddersfield, Keighley, Scarborough), each
+     ranking 16 to 63, so each is linked from every page. The Harrogate title now leads with "Harrogate primary
+     schools", and a new question answers "which Harrogate primary schools have Reception places available" from
+     the latest year (51 of 67 took everyone, with the Harrogate town schools named).
+   - **Holiday pages: no change.** They sit at position 7 to 9 for national searches ("easter holidays 2027",
+     "february half term 2027") with 0.1 to 0.4% of searchers clicking. The titles and the snippets with the dates
+     in them went live on 2 and 4 December, too recently to judge. Check again in the week of 4 January.
+   - **York and Sheffield: no change.** "york primary school catchment areas" is at 8.6 and "sheffield primary
+     school catchment" at 9.5, already on page 1; the broader "york school catchment areas" (16.5) and "catchment
+     area sheffield" (16.4) are close. Both pages are linked from every page. Check again with the holiday pages.
+   - **Roundhay and Bramhope: no change.** "bramhope primary school catchment area" now lands on the Bramhope
+     school page, at 6.2. For Roundhay, Google shows the Leeds page (10.6) although the Roundhay school page is
+     indexed (crawled 21 November); its title and headings already match the search. Check again in January.
 8. **Points 30–32, 41: local Reddit, Mumsnet and Quora:** rules checked, posts and answers drafted, a posting
    calendar up to 15 January. (Me drafts, you post)
 9. **Point 27: profiles** (Facebook page, Instagram, LinkedIn), then `sameAs`. (You, then me)

@@ -70,6 +70,7 @@ label.pill, select { cursor: pointer; }
 .foot-nav { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 32px 64px; padding-bottom: 32px; align-items: start; }
 .foot-find { display: grid; gap: 10px; }
 .foot-find label, .foot-councils > span { font-weight: 700; color: var(--ink); }
+.foot-councils > .foot-towns-h { display: block; margin-top: 24px; }
 .foot-find-row { display: flex; gap: 8px; }
 .foot-find input { flex: 1; min-width: 0; height: 46px; padding: 0 14px; border: 2px solid var(--ink); border-radius: 12px; font: 500 16px var(--body); color: var(--ink); background: #fff; }
 .foot-all { color: var(--ink); font-weight: 600; justify-self: start; }

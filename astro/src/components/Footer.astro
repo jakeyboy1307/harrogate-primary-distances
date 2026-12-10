@@ -8,6 +8,14 @@ import { HUBS } from '../lib/hubs';
 import { byCouncil } from '../lib/places';
 // One link per council: its council page, or its only (or first) area page where it has none (York, Wakefield).
 // The 57 areas and 140 towns are on /areas/ and in the "Find your town" box, not listed here.
+// The biggest towns that have their own page but no council page are listed too, so every page links to them, as it
+// does to the council pages. Their searches ("primary schools harrogate") are as big as a city's, and in Search
+// Console (November 2026) the council pages ranked 9 to 28 while these ranked 30 to 60.
+const TOWNS: [string, string][] = [
+  ['Batley', 'batley-primary-schools/'], ['Bridlington', 'bridlington-primary-schools/'], ['Dewsbury', 'dewsbury-primary-schools/'],
+  ['Halifax', 'halifax-primary-schools/'], ['Harrogate', 'harrogate-primary-schools/'], ['Huddersfield', 'huddersfield-primary-schools/'],
+  ['Keighley', 'keighley-primary-schools/'], ['Scarborough', 'scarborough-primary-schools/'],
+];
 const councils = byCouncil().map(([c, areas]) => ({ name: councilLabel(c), page: HUBS[c]?.page ?? AREA_INFO[areas[0]].page }));
 // Logos of the bodies whose figures we use (public/logos: greyscale PNGs, 96px tall, trimmed). Each is sized to about
 // the same area, so a long wordmark isn't louder than a crest. Middlesbrough's isn't here yet: its site blocked the
@@ -48,6 +56,8 @@ const logos = LOGOS.map(([file, name, w96]) => {
     <nav class="foot-councils" aria-label="Primary schools by council">
       <span>Primary schools by council</span>
       <ul>{councils.map((c) => <li><a href={url(c.page)}>{c.name}</a></li>)}</ul>
+      <span class="foot-towns-h">Primary schools in the biggest towns</span>
+      <ul>{TOWNS.map(([name, page]) => <li><a href={url(page)}>{name}</a></li>)}</ul>
     </nav>
   </div>
   <div class="foot-sources">
