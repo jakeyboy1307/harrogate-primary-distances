@@ -6,7 +6,7 @@
   "scripts": {
     "data": "node scripts/copy-data.mjs",
     "dev": "npm run data && astro dev",
-    "build": "npm run data && astro build",
+    "build": "npm run data && astro build && node scripts/indexnow-list.mjs",
     "preview": "astro preview",
     "lock-slugs": "node scripts/lock-slugs.mjs"
   },

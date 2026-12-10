@@ -12,6 +12,7 @@
 import { adminApi, ensureEnquiryColumns } from './admin.js';
 import { network, ownNetworks } from './networks.js';
 import { reportsApi, reportsCron } from './reports.js';
+import { indexNowCron } from './indexnow.js';
 import { adminEmail } from './auth.js';
 import { AREAS } from '../src/lib/specs.ts';
 
@@ -218,5 +219,6 @@ export default {
   // once a day (triggers in wrangler.jsonc): the parents' reminders, and deleting their details after appeals
   async scheduled(event, env, ctx) {
     ctx.waitUntil(reportsCron(env).catch((e) => console.error('reports cron', e)));
+    ctx.waitUntil(indexNowCron(env).catch((e) => console.error('indexnow cron', e)));
   },
 };
