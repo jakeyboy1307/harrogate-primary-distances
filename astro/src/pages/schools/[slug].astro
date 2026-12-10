@@ -148,7 +148,7 @@ const schema = [
   <section class="wrap">
     <dl class="sp-facts">
       <div><dt>Places a year</dt><dd>{s.pan ?? 'n/a'}</dd></div>
-      <div><dt>Ofsted</dt><dd>{sm.of.short}</dd><span>{s.of?.date ? mon(s.of.date) : ''}</span></div>
+      <div><dt>Ofsted</dt><dd>{sm.of.short}</dd>{s.of?.date && <dd class="when">{mon(s.of.date)}</dd>}</div>
       <div><dt>Catchment area</dt><dd>{hasCatchment || unchecked ? 'Yes' : 'None'}</dd></div>
       <div><dt>Applied per place{latest ? `, ${latest.y}` : ''}</dt><dd>{sm.perPlace ? sm.perPlace.toFixed(1) : 'n/a'}</dd></div>
       <div class="wide"><dt>Who got a place{latest ? `, ${latest.y}` : ''}</dt><dd class="small">{latest ? whoGotIn(latest).replace(/ mi\b/, ' miles') : 'Not published'}</dd></div>
@@ -288,7 +288,7 @@ const schema = [
   .sp-facts dt { font-weight: 600; font-size: 14px; color: var(--muted); }
   .sp-facts dd { margin: 0; font: 700 28px/1.1 var(--display); color: var(--ink); }
   .sp-facts dd.small { font: 700 18px/1.3 var(--body); }
-  .sp-facts span { font-size: 13px; color: var(--muted-2); }
+  .sp-facts dd.when { font: 13px/1.3 var(--body); color: var(--muted-2); }
   .sp-sec h2 { font-size: 40px; }
   .sp-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 48px; margin-top: 24px; align-items: start; }
   .sp-text { display: grid; gap: 14px; font-size: 18px; line-height: 1.6; color: var(--muted); }

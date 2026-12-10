@@ -2,6 +2,12 @@
 import Base from '../layouts/Base.astro';
 import SchoolPanel from '../components/SchoolPanel.astro';
 import { url } from '../lib/url';
+import { council } from '../lib/engine';
+import { countdown, EMPTY_LIST, START_CHECK, timeline } from '../lib/planview';
+// written for a first visit, so the page paints at its full height; the script below rewrites them for a saved search
+const cd = countdown();
+const tl = timeline(null);
+const prefs = council().prefs;
 ---
 <Base title="Reception key dates and your school list · Yorkshire School Checker" description="Your plan for a Reception place in Yorkshire: the key dates and your schools in order." active="plan">
   <section class="plan-hero wrap">
@@ -9,16 +15,16 @@ import { url } from '../lib/url';
       <h1>Your plan</h1>
       <p class="lede" id="planLede">Your Reception plan for September 2027.</p>
     </div>
-    <div class="sticky-note" id="countdown"><b id="cdNum"></b><span id="cdText"></span></div>
+    <div class="sticky-note" id="countdown"><b id="cdNum" hidden={cd.hideNum}>{cd.num}</b><span id="cdText">{cd.text}</span></div>
   </section>
 
   <section class="board wrap">
     <section class="plist" aria-labelledby="plTitle">
       <div class="plist-head">
-        <div class="plist-title"><h2 id="plTitle">Your schools, in order</h2><span class="plist-count" id="plCount"></span></div>
+        <div class="plist-title"><h2 id="plTitle">Your schools, in order</h2><span class="plist-count" id="plCount">0 of {prefs}</span></div>
         <p class="muted" style="font-size:17px;line-height:1.55;max-width:620px">Drag to reorder. Every choice is looked at equally, and you’re offered the highest one that has room, so your favourite goes at the top.</p>
       </div>
-      <ol class="slots" id="slots"></ol>
+      <ol class="slots" id="slots"><li class="slot empty" aria-hidden="true"><span class="slot-n"></span><div class="slot-empty">{EMPTY_LIST}</div></li></ol>
       <div class="backups" id="backupsBox" hidden>
         <div class="backups-head"><h3>Backups</h3><span>Not on the council form. Drag one into your list, or tap Move in, to swap it in.</span></div>
         <ol class="slots backup-slots" id="backups"></ol>
@@ -48,15 +54,24 @@ import { url } from '../lib/url';
         </form>
         <div class="report-done" id="reportDone" hidden></div>
       </section>
-      <div class="plan-check" id="planCheck"></div>
+      <!-- A returning visitor with a list gets the report card before the first paint, if reports were on last time
+           (ysc-reports, written below from the server's answer), so the card doesn't push the plan check down when
+           that answer arrives. The server's answer still has the last word. -->
+      <script is:inline>
+        try {
+          if (localStorage.getItem('ysc-reports') === '1' && localStorage.getItem('ysc-search')
+            && JSON.parse(localStorage.getItem('ysc-list') || '[]').length) document.getElementById('report').hidden = false;
+        } catch (e) {}
+      </script>
+      <div class="plan-check" id="planCheck" set:html={START_CHECK}></div>
     </div>
   </section>
 
   <!-- the key dates come after the list, so the list and the report card are the first thing a parent sees -->
   <section class="timeline wrap" aria-labelledby="tlTitle">
     <h2 class="tl-title" id="tlTitle">Your key dates</h2>
-    <div class="tl-track"><div class="tl-progress" id="tlProgress"></div></div>
-    <ol class="tl-steps" id="tlSteps"></ol>
+    <div class="tl-track"><div class="tl-progress" id="tlProgress" style={`width:${tl.width}`}></div></div>
+    <ol class="tl-steps" id="tlSteps" set:html={tl.html}></ol>
   </section>
 
   <section class="ready wrap" id="ready" hidden aria-labelledby="readyTitle">
@@ -72,38 +87,26 @@ import { url } from '../lib/url';
 </Base>
 
 <script>
-  import { addWalking, council, dateState, esc, loadCatchments, loadData, prepareSearch, scoreAll, type Mode, type School, NUM } from '../lib/engine';
+  import { addWalking, esc, loadCatchments, loadData, prepareSearch, scoreAll, type Mode, type School, NUM } from '../lib/engine';
   import { getList, getSearch, onListChange, ordinal, rankOf, listMax } from '../lib/store';
   import { $, chip, ICON, shortName } from '../lib/ui';
   import { initPanel, openPanel, refreshPanel } from '../lib/panel';
   import { initPList, renderPList } from '../lib/plist';
-  import { url } from '../lib/url';
+  import { countdown, EMPTY_LIST, START_CHECK, timeline } from '../lib/planview';
   import { adAreasOf, adCard, loadSponsors, sponsorsFor } from '../lib/sponsors';
 
   const saved = getSearch();
-  const cn = council(saved?.place.district);   // the council you apply to, from your postcode
   const mode = (): Mode => saved?.mode ?? 'trend';
   let near: School[] = [];
 
-  // ---------- countdown and timeline ----------
-  const ds = dateState();
-  $('#cdNum').textContent = String(ds.days);
-  $('#cdText').textContent = ds.phase === 'open' ? (ds.days === 1 ? 'day until forms close, on Fri 15 January' : 'days until forms close, on Fri 15 January')
-    : ds.phase === 'closed' ? 'days until offer day, Fri 16 April' : 'Offers are out. Check your email from the council';
-  if (ds.phase === 'offered') $('#cdNum').hidden = true;
-  const step = !saved ? 0 : ds.phase === 'open' ? 1 : ds.phase === 'closed' ? 2 : 3;
-  const steps = [
-    ['Check your postcode', saved ? `We found schools near ${saved.place.label === 'your location' ? 'you' : saved.place.label}.` : 'See every school you could apply for.', saved ? 'Done' : 'Start here'],
-    [`Visit and pick ${NUM[listMax()]}`, 'Book a look round, then rank what you liked in your list above.', 'You’re here'],
-    ['Send the council form', `Apply online with <a href="${cn.apply}" target="_blank" rel="noopener">${cn.name}</a>, putting your schools in your order.`, 'Fri 15 January'],
-    ['Offer day', 'You’ll hear which school has a place for your child.', 'Fri 16 April'],
-  ];
-  $('#tlSteps').innerHTML = steps.map(([h, p, flag], i) => {
-    const state = i < step ? 'done' : i === step ? 'now' : '';
-    const label = i < step ? 'Done' : i === step ? (i === 0 ? 'Start here' : 'You’re here') : flag;
-    return `<li class="tl-step ${state}"><div class="tl-flag"><span class="tl-dot">${i < step ? '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5l2.5 2.5L10 3" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>' : ''}</span>${label}</div><h3>${i === 0 && !saved ? `<a href="${url('')}">${h}</a>` : h}</h3><p>${p}</p></li>`;
-  }).join('');
-  $('#tlProgress').style.width = `${Math.min(100, (step + 0.5) * 25)}%`;
+  // ---------- countdown and timeline (written at build time for a first visit; again here for this visitor) ----------
+  const cd = countdown();
+  $('#cdNum').textContent = cd.num;
+  $('#cdNum').hidden = cd.hideNum;
+  $('#cdText').textContent = cd.text;
+  const tl = timeline(saved);
+  $('#tlSteps').innerHTML = tl.html;
+  $('#tlProgress').style.width = tl.width;
 
   // ---------- school data (the dates above don't need it) ----------
   let data: Awaited<ReturnType<typeof loadData>>;
@@ -118,7 +121,7 @@ import { url } from '../lib/url';
   // ---------- list ----------
   initPanel({ order: () => getList().map((d) => byUrn.get(d)!.id), byId: (id) => schools[id], mode, home: () => saved?.place.ll ?? null });
   const plOpts = { el: $<HTMLOListElement>('#slots'), backups: $<HTMLOListElement>('#backups'), byUrn: (d: number) => byUrn.get(d), mode, onOpen: (s: School) => openPanel(s.id),
-    emptyText: getList().length ? 'Add another from Find schools, or leave it blank. You don’t have to use every choice.' : 'Your list is empty. Add schools from Find schools or from the list here.', big: true };
+    emptyText: getList().length ? 'Add another from Find schools, or leave it blank. You don’t have to use every choice.' : EMPTY_LIST, big: true };
   initPList(plOpts);
 
   function render() {
@@ -132,18 +135,17 @@ import { url } from '../lib/url';
     const own = listed.filter((s) => s.own);
     const unlikely = listed.filter((s) => s.result?.v === 'out');
     const checks: string[] = [];
-    if (!saved) checks.push(`${ICON.warnY}<span>Check your postcode first so we can tell you your chances at each school.</span>`);
-    else if (!listed.length) checks.push(`${ICON.warnY}<span>Your list is empty. Add the schools you like, up to ${NUM[listMax()]}.</span>`);
-    else {
+    // with no search yet there's nothing to check: the box shows START_CHECK
+    if (saved && !listed.length) checks.push(`${ICON.warnY}<span>Your list is empty. Add the schools you like, up to ${NUM[listMax()]}.</span>`);
+    else if (saved) {
       checks.push(safe.length ? `${ICON.tickY}<span>You have a safe bet in your list, so you’re not relying on a close call.</span>`
         : `${ICON.warnY}<span>There’s no safe bet in your list yet. Adding one means you’re not relying on a close call.</span>`);
       own.forEach((s) => checks.push(`${ICON.warnY}<span>${esc(shortName(s.name))} sets its own rules. Read its admissions policy before you keep it at number ${rankOf(s.urn)}.</span>`));
       if (unlikely.length && listed.length < listMax()) checks.push(`${ICON.warnY}<span>${esc(shortName(unlikely[0].name))} looks unlikely. It’s fine to keep it, but add another school you’d be happy with too.</span>`);
     }
     const good = saved && listed.length && safe.length;
-    $('#planCheck').innerHTML = `<h2>${good ? 'Your plan looks good' : !saved ? 'Let’s get started' : 'A few things to check'}</h2>`
-      + checks.map((c) => `<div class="check">${c}</div>`).join('')
-      + (!saved ? `<a class="btn" href="${url('')}" style="justify-self:start">Find my schools</a>` : '');
+    $('#planCheck').innerHTML = !saved ? START_CHECK : `<h2>${good ? 'Your plan looks good' : 'A few things to check'}</h2>`
+      + checks.map((c) => `<div class="check">${c}</div>`).join('');
     // get ready for September: partners for the area of your nearest (or first listed) school
     const base = [...near].sort((a, b) => (a.straight ?? 0) - (b.straight ?? 0))[0] ?? listed[0];
     const partners = base ? sponsorsFor('plan', adAreasOf(base)) : [];
@@ -160,13 +162,18 @@ import { url } from '../lib/url';
   // Shown once the server says reports are switched on, there's a saved search and a list. Only the schools,
   // distances and catchments are sent: the server writes the report from its own copy of the school data.
   let distancesReady = !saved, reportsOn = false;
+  try { reportsOn = localStorage.getItem('ysc-reports') === '1'; } catch {}
   const reportBox = $('#report'), reportBtn = $<HTMLButtonElement>('#reportBtn'), reportStatus = $('#reportStatus');
   function reportReady() {
     reportBox.hidden = !reportsOn || !saved || !getList().length;
     reportBtn.disabled = !distancesReady;
     reportBtn.textContent = distancesReady ? 'Get my free report' : 'Working out distances…';
   }
-  fetch('/api/report/status').then((r) => r.json()).then((s) => { reportsOn = !!s.on; reportReady(); }).catch(() => {});
+  reportReady();
+  fetch('/api/report/status').then((r) => r.json()).then((s) => {
+    reportsOn = !!s.on; reportReady();
+    try { localStorage.setItem('ysc-reports', reportsOn ? '1' : '0'); } catch {}
+  }).catch(() => {});
   onListChange(reportReady);
 
   // red outlines on a missing field, cleared as soon as it's put right

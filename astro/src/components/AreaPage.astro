@@ -96,13 +96,14 @@ const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', it
 
   <section class="how-sec wrap" style="border-top:1px solid var(--line)">
     <h2>{area} primary schools by town and village</h2>
+    {/* town names sit one level under the group headings, or straight under the h2 when there's one group */}
     {groups.map((g) => (
       <div class="place-group">
         {groups.length > 1 && <h3>{g.label}</h3>}
         <p class="intro" set:html={g.note} />
         <div class="places">
           {byPlace(g.schools).map(([place, list]) => (
-            <div class="place"><h4>{place}</h4><ul>{list.map((s) => <li><a class="sch-link" href={href(s.urn)}>{s.name}</a>{s.pan ? <span class="muted"> · <strong class="pan">{s.pan} places</strong> a year</span> : ''}</li>)}</ul></div>
+            <div class="place">{groups.length > 1 ? <h4>{place}</h4> : <h3>{place}</h3>}<ul>{list.map((s) => <li><a class="sch-link" href={href(s.urn)}>{s.name}</a>{s.pan ? <span class="muted"> · <strong class="pan">{s.pan} places</strong> a year</span> : ''}</li>)}</ul></div>
           ))}
         </div>
       </div>
@@ -169,9 +170,9 @@ const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', it
   .split-2 h2 { font-size: 36px; }
   .name-list { margin-top: 16px; font-weight: 600; line-height: 1.7; }
   .place-group + .place-group { margin-top: 40px; }
-  .place-group h3 { margin-top: 24px; font-size: 26px; }
+  .place-group > h3 { margin-top: 24px; font-size: 26px; }
   .places { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 24px 32px; margin-top: 24px; }
-  .place h4 { font: 700 17px var(--body); margin-bottom: 6px; }
+  .place :is(h3, h4) { font: 700 17px var(--body); margin-bottom: 6px; }
   .place ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 15px; line-height: 1.45; }
   @media (max-width: 960px) { .split-2 { grid-template-columns: 1fr; } .area-stats { width: 100%; } }
   @media (max-width: 760px) { .split-2 h2 { font-size: 30px; } .area-stats dd { font-size: 26px; } }

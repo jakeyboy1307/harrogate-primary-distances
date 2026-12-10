@@ -91,7 +91,7 @@ on the right page. The 6 unindexed school pages already have 7 to 12 pages linki
 | 11 | WebSite and Organization markup on the home page, `alternateName`, `sameAs`, logo, crawlable favicon over 48px | WebSite and Organization are there with a logo; favicon has 48px and SVG versions. **No `alternateName`, and `sameAs` is empty** because the site has no profiles of its own yet | **10 Dec:** `alternateName` ("Yorkshire School Catchment Checker", "YSC") added to the WebSite and Organization, from `ALT_NAMES` in `astro/src/lib/brand.ts`. Still to do: fill `sameAs` as the profiles in point 27 go live, and run the Rich Results Test once live | Me |
 | 12 | URL Inspection > Test live URL, compare with view-source | Pages are built as plain HTML, so what Google sees should match | Run live tests on one page of each template (home, area, town, council, school, holidays) and check the rendered HTML has the lists, answers and links | Me if the Search Console tool allows it, else you |
 | 13 | No accidental `x-robots-tag` or `noindex` | No `x-robots-tag` header seen. `noindex` is only used where a page asks for it **Checked 10 Dec:** the only `noindex` pages are the 10 admin pages, as meant | Done |
-| 14 | Core Web Vitals has no data yet; use PageSpeed lab data per template | Pages are small (~45 KB) and fast | Run PageSpeed Insights (mobile) on each template, fix anything that isn't green | Me |
+| 14 | Core Web Vitals has no data yet; use PageSpeed lab data per template | Checked 10 Dec (see step 6 below): mobile performance 89–100 everywhere except /plan/ (66); accessibility, best practices and SEO 97–100 | Run PageSpeed Insights (mobile) on each template, fix anything that isn't green | Me |
 | 15 | Crawl stats; verify bots by their published IPs | Not looked at | Read Settings > Crawl stats once: response codes (any 404 or 5xx spikes), how many pages a day Googlebot asks for | You (screenshot to me) |
 | 16 | Request indexing: home first, then key pages | Site has been live since October; most pages should be found by now **Checked 10 Dec:** every council, holiday and town page is indexed. Only 6 school pages aren't (listed above); they get more links in rather than a request | Done |
 | 17 | GA4 plus first-party analytics; an "AI assistants" channel group | GA4 is on. The admin already counts visits by source, including ChatGPT and Perplexity | In GA4, add a custom channel group with an "AI assistants" channel above Referral (chatgpt, perplexity, claude, gemini, copilot). Our own tracking now counts claude.ai, gemini.google.com and Copilot as their own sources (10 Dec) | You (GA4 steps from me); tracking done |
@@ -184,7 +184,32 @@ Before 15 January, the things that bring parents in or stop pages being missed:
      (Source partially matches `chatgpt|openai|perplexity|claude\.ai|gemini\.google|bard\.google|copilot|deepseek|meta\.ai|grok|mistral`),
      placed above Referral. Pick it in reports from the channel group menu. GA4 now also has its own "AI Assistant"
      channel in the default group.
-6. **Point 14: PageSpeed** on each template. (Me)
+6. ~~**Point 14: PageSpeed** on each template.~~ Done 10 December. Mobile, live site, before the fixes:
+
+   | Page type | Performance | First paint | Layout shift | Other scores |
+   |---|---|---|---|---|
+   | Home | 92 | 2.7 s | 0 | 100 |
+   | Council (Leeds) | 89 | 2.8 s | 0 | 100 |
+   | Area (East Leeds) | 91 | 2.8 s | 0 | accessibility 99: heading order |
+   | Town (Armley) | 100 | 0.9 s | 0 | 100 |
+   | School | 93 | 2.6 s | 0 | accessibility 97: fact box markup |
+   | Holidays (Leeds) | 93 | 2.6 s | 0.05 | 100 |
+   | Term dates | 92 | 2.6 s | 0 | 100 |
+   | Areas | 91 | 2.8 s | 0 | 100 |
+   | My plan | **66** | 0.9 s | **0.587** | 100 |
+
+   Fixed:
+   - **/plan/ layout shift.** The countdown, key dates, empty list and plan check are now written into the page
+     for a first visit, so nothing jumps when the script runs (measured locally: 0.587 to 0 on mobile). A returning
+     visitor's report card is shown before the first paint if reports were on last time; their shift is down to
+     0.08 (under Google's 0.1), from the list itself drawing once the school data loads.
+   - **Heading order** on the 53 area pages with one group of towns (h2 then h4; now h3).
+   - **School fact box:** the Ofsted date was a `<span>` inside the `<dl>`; now a second `<dd>`.
+
+   Not changed: the server answers in about 2 ms; first paint on mobile (about 2.7 s) is held up by Google Tag
+   Manager (181 KB, 77 KB of it unused on our pages) loading beside the CSS and fonts. Loading it after the page has
+   drawn would help, at the cost of missing some very short visits in GA4: your call. The footer logos could
+   save 23 KB as WebP; small and lazy-loaded, so left.
 7. **Point 21 fixes:** improve the pages sitting just off page one. (Me)
 8. **Points 30–32, 41: local Reddit, Mumsnet and Quora:** rules checked, posts and answers drafted, a posting
    calendar up to 15 January. (Me drafts, you post)
