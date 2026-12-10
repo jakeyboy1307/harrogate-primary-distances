@@ -19,6 +19,7 @@ export type Choice = 'granted' | 'denied';
 
 // 'granted': saw the notice and left Analytics on. 'denied': turned it off. null: hasn't answered the notice (or did
 // over a year ago, so it's shown again; Analytics stays off for someone who turned it off, layouts/Base.astro)
+// (components/CookieBanner.astro repeats this test in an inline script, to show the notice from the first paint)
 export function getChoice(): Choice | null {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? 'null');

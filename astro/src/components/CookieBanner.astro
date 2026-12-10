@@ -13,6 +13,16 @@ import { url } from '../lib/url';
     <button type="button" class="btn btn-primary cc-btn" id="ccAccept">OK</button>
   </div>
 </section>
+<!-- Shown from the first paint, not once the script below has loaded: on a phone the notice is often the largest text
+     on screen, so showing it late made it the page's slowest paint (Largest Contentful Paint). It's fixed to the
+     bottom of the screen, so nothing moves. The same test as getChoice() and isOwner() in lib/consent.ts. -->
+<script is:inline>
+  try {
+    var ccv = JSON.parse(localStorage.getItem('ysc-consent') || 'null');
+    var ccAnswered = ccv && (ccv.c === 'granted' || ccv.c === 'denied') && Date.now() - ccv.t < 365 * 864e5;
+    if (!ccAnswered && localStorage.getItem('ysc-owner') !== '1') document.getElementById('cc').hidden = false;
+  } catch (e) {}
+</script>
 
 <script>
   import { getChoice, grantAnalytics, isOwner, setChoice, stopAnalytics } from '../lib/consent';

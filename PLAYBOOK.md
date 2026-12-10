@@ -205,6 +205,10 @@ Before 15 January, the things that bring parents in or stop pages being missed:
      0.08 (under Google's 0.1), from the list itself drawing once the school data loads.
    - **Heading order** on the 53 area pages with one group of towns (h2 then h4; now h3).
    - **School fact box:** the Ofsted date was a `<span>` inside the `<dl>`; now a second `<dd>`.
+   - **Cookie notice shown from the first paint.** Live re-check of /plan/ after the fix above: layout shift 0, score
+     80, but the largest paint (4.3 s) was now the cookie notice text, which the script only showed once it had
+     loaded. An inline script now shows it straight away (same test as `lib/consent.ts`); locally the largest paint
+     moved to the first paint. Applies to every page, since the notice is often the largest text on a phone.
 
    Not changed: the server answers in about 2 ms; first paint on mobile (about 2.7 s) is held up by Google Tag
    Manager (181 KB, 77 KB of it unused on our pages) loading beside the CSS and fonts. Loading it after the page has
