@@ -36,8 +36,11 @@ about 2,000 a day around 21 November, when the holiday pages were picked up, and
 **Indexing is in very good shape.** All 58 sitemaps are submitted and Google read each one between 1 and 10 December,
 1,912 addresses in all. 1,559 pages have had impressions, so they're indexed. I checked the other 353 one by one: 347
 are indexed. The 6 that aren't are all school pages "Discovered, not yet crawled": Hill Top (Low Moor), Pearson,
-Greystones, St Columba's (Dudley Hill), St Urban's (Moortown) and Mansel. **Not one page is "Crawled, not indexed"**,
-so Google sees no quality or duplicate problem, and the 140 town pages are all in. Point 59's worry hasn't come true.
+Greystones, St Columba's (Dudley Hill), St Urban's (Moortown) and Mansel. A full check of all
+1,911 pages (finished later the same day) found **only 3 "Crawled, not indexed"**: the Bessacarr town page and the
+Oxenhope and Grange Lane school pages. They had impressions in November and were dropped after a recrawl around 1
+December. Three out of 1,911 is no sign of a quality or duplicate problem, and Google agreed with our canonical on every
+page. Point 59's worry hasn't come true; those three are worth a look when step 7 improves pages.
 
 **What it shows:**
 
@@ -77,7 +80,7 @@ on the right page. The 6 unindexed school pages already have 7 to 12 pages linki
 |---|---|---|---|---|
 | 1 | One canonical host, every variant sent there in **one 301 hop** | Apex is canonical. `https://www` goes there in one 301. But `http://www` takes **two hops** (to `https://www`, then the apex). Addresses without the trailing slash (`/about`) and `/index.html` get a **307** (temporary), not a 301 | A Cloudflare redirect rule: any `www` address goes to `https://` apex in one 301, keeping the path. A second rule sends no-slash page addresses to the slash version with a 301. Then I re-check every variant with curl | You (steps from me), me to verify |
 | 2 | Search Console as a Domain property, verified by DNS | Done: `sc-domain:yorkshireschoolchecker.co.uk` | Nothing | Done |
-| 3 | Import into Bing Webmaster Tools from Search Console; use its AI Performance report | Not known if this is done | Import the site and sitemaps from Search Console (about 2 minutes). Bing feeds ChatGPT search and Copilot, so this is where AI citations show first | You (steps from me) |
+| 3 | Import into Bing Webmaster Tools from Search Console; use its AI Performance report | Done: site and sitemaps already in Bing (2 Dec) | Import the site and sitemaps from Search Console (about 2 minutes). Bing feeds ChatGPT search and Copilot, so this is where AI citations show first | You (steps from me) |
 | 4 | IndexNow: key file, ping on every change | **Live since 10 Dec.** Key file `astro/public/bf8d8e4f….txt`. Each build writes `dist/indexnow-urls.json` (every sitemap address with its lastmod, or a hash of the text for the 18 undated pages). The Worker's daily 9am job (`worker/indexnow.js`) sends only new, changed and removed addresses, and records them only once IndexNow accepts. Tested locally against a fake receiver: first run sent all 1,911 (202), second run sent none, then exactly one changed and one removed page | Once live, the first 9am run sends all 1,911. Bing Webmaster Tools (point 3) then shows them under IndexNow | Me |
 | 5 | One sitemap per template plus an index; submit each child | Done, and better than asked: an index with 58 sitemaps, one per area, so indexing can be watched area by area. All far under 50,000 URLs **Checked 10 Dec: all 58 submitted and read, 1,912 addresses.** Optionally split the holiday pages into their own sitemap so that template can be watched on its own | Done |
 | 6 | `lastmod` only on meaningful change | Done: school and area pages carry their council's data date, holiday pages the date they were checked, other pages none | Nothing | Done |
@@ -167,8 +170,20 @@ Before 15 January, the things that bring parents in or stop pages being missed:
 2. ~~**Points 9, 10, 13: link and canonical audit**~~ Done 10 December: nothing needed fixing. (Me)
 3. ~~**Point 4: IndexNow**~~ Live since 10 December; first send at 9am on 11 December. (Me)
 4. ~~**Point 11 and 17: schema `alternateName`, AI sources in our tracking.**~~ Done 10 December. (Me)
-5. **Points 1, 3, 8, 17: your dashboard steps:** Cloudflare redirects and AI Crawl Control, Bing import, GA4 channel
-   group. One message from me with all the steps, click by click. (You)
+5. ~~**Points 1, 3, 8, 17: dashboard steps**~~ Done 10 December (by me, in your browser):
+   - **Point 1:** two Cloudflare redirect rules. "WWW to root" sends any `www` address to the apex in one 301,
+     keeping path and query. "Add trailing slash to pages" sends page addresses without a slash to the slash
+     version with a 301 (not files, `/api`, `/admin` or `/cdn-cgi`). Checked with curl: every variant is one hop.
+     Only `http://www` plus a missing slash takes two, and nothing links there. `/index.html` still gives a 307.
+   - **Point 8:** AI Crawl Control blocks nothing. Last 7 days: OAI-SearchBot 13.8k requests, PerplexityBot 1.9k,
+     BingBot 1.04k, Amazonbot 651, Googlebot 269, GPTBot 48, ChatGPT-User 40, ClaudeBot 1, all allowed. Training
+     bots are allowed too; left as is.
+   - **Point 3:** Bing Webmaster Tools already had the site and the sitemap index (submitted 2 December, all 58
+     sitemaps read). Search data is still being prepared; AI Performance shows 0 citations so far.
+   - **Point 17:** GA4 custom channel group "Channels with AI assistants": the default channels plus "AI assistants"
+     (Source partially matches `chatgpt|openai|perplexity|claude\.ai|gemini\.google|bard\.google|copilot|deepseek|meta\.ai|grok|mistral`),
+     placed above Referral. Pick it in reports from the channel group menu. GA4 now also has its own "AI Assistant"
+     channel in the default group.
 6. **Point 14: PageSpeed** on each template. (Me)
 7. **Point 21 fixes:** improve the pages sitting just off page one. (Me)
 8. **Points 30–32, 41: local Reddit, Mumsnet and Quora:** rules checked, posts and answers drafted, a posting
