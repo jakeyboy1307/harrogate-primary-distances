@@ -30,12 +30,14 @@ export function track(kind: Kind, key: string) {
 // Where a visit came from, counted once when someone arrives from outside the site: a ?from= tag on links we hand
 // out (flyers, posts: "?from=nursery-flyer"), else the referring site's name ("google", "facebook", "thestar.co.uk").
 // Never the full address it came from, and nothing about the person.
+// The first match wins, so Gemini (gemini.google.com) comes before Google.
 const NAMED: [RegExp, string][] = [
-  [/(^|\.)google\./, 'google'], [/(^|\.)bing\.com$/, 'bing'], [/(^|\.)duckduckgo\.com$/, 'duckduckgo'], [/(^|\.)yahoo\./, 'yahoo'],
+  [/^gemini\.google\.com$/, 'gemini'], [/(^|\.)google\./, 'google'], [/(^|\.)bing\.com$/, 'bing'], [/(^|\.)duckduckgo\.com$/, 'duckduckgo'], [/(^|\.)yahoo\./, 'yahoo'],
   [/(^|\.)ecosia\.org$/, 'ecosia'], [/(^|\.)(facebook\.com|fb\.com|fb\.me)$/, 'facebook'], [/(^|\.)instagram\.com$/, 'instagram'],
   [/(^|\.)(t\.co|twitter\.com|x\.com)$/, 'x'], [/(^|\.)reddit\.com$/, 'reddit'], [/(^|\.)mumsnet\.com$/, 'mumsnet'],
   [/(^|\.)nextdoor\./, 'nextdoor'], [/(^|\.)linkedin\.com$/, 'linkedin'], [/(^|\.)(chatgpt\.com|openai\.com)$/, 'chatgpt'],
-  [/(^|\.)perplexity\.ai$/, 'perplexity'], [/(^|\.)whatsapp\.(com|net)$/, 'whatsapp'],
+  [/(^|\.)perplexity\.ai$/, 'perplexity'], [/(^|\.)claude\.ai$/, 'claude'],
+  [/^copilot\.(microsoft\.com|cloud\.microsoft)$/, 'copilot'], [/(^|\.)whatsapp\.(com|net)$/, 'whatsapp'],
 ];
 function arrivedFrom(): string | null {
   const tag = new URLSearchParams(location.search).get('from')?.toLowerCase();

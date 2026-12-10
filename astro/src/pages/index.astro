@@ -7,14 +7,14 @@ import { HOLIDAYS, live } from '../lib/holidays';
 import { COUNCILS } from '../lib/engine';
 import { url } from '../lib/url';
 import { AREA_INFO, COVERED, councilLabel } from '../lib/specs';
-import { BRAND, orgSchema } from '../lib/brand';
+import { ALT_NAMES, BRAND, orgSchema } from '../lib/brand';
 // tells search engines the site's name, shown above the link in results, and what it does, for AI search tools;
 // the Organization (lib/brand.ts) says who runs it, with the logo, so a search for the name finds this site
 const home = new URL(import.meta.env.BASE_URL, Astro.site).href;
 const siteDescription = `A free school catchment checker for primary schools in ${COVERED}: put in a postcode to see your catchment school and your chances of a Reception place at every primary school nearby, from the councils’ own admissions figures.`;
 const org = orgSchema(Astro.site, siteDescription);
 const siteSchema = { '@context': 'https://schema.org', '@graph': [
-  { '@type': 'WebSite', '@id': `${home}#website`, name: BRAND, url: home, inLanguage: 'en-GB', description: siteDescription, publisher: { '@id': org['@id'] } },
+  { '@type': 'WebSite', '@id': `${home}#website`, name: BRAND, alternateName: ALT_NAMES, url: home, inLanguage: 'en-GB', description: siteDescription, publisher: { '@id': org['@id'] } },
   org,
 ] };
 const ny = COUNCILS['North Yorkshire'], cyc = COUNCILS.York;
