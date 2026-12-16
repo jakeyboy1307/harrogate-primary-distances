@@ -27,6 +27,24 @@ const wd = (s: string) => `${DY[new Date(`${s}T12:00:00Z`).getUTCDay()]} ${dm(s)
 const bt = ([a, b]: [string, string]) => (a.slice(0, 7) === b.slice(0, 7) ? `${+a.slice(8, 10)} to ${dm(b)}` : `${dm(a)} to ${dm(b)}`);
 
 const every = groups.length === 1;
+
+// The same set of dates shares a colour everywhere on the page: the cards, the calendar strip and the table
+const COL = ['g0', 'g1', 'g2', 'g3'];
+const colOf = (span: [string, string]) => COL[Math.min(groups.findIndex((g) => g.span.join() === span.join()), 3)];
+const label = (g: typeof top) => (g === top && every ? 'Every council' : g === top && most ? 'Most councils' : names(g.councils));
+const addD = (s: string, k: number) => { const d = new Date(`${s}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + k); return d.toISOString().slice(0, 10); };
+const dow = (s: string) => (new Date(`${s}T12:00:00Z`).getUTCDay() + 6) % 7;   // Monday 0
+const weeks = (g: typeof top) => Math.round(((Date.parse(g.back) - Date.parse(g.lastDay)) / 864e5 - 1) / 7);
+const offWord = half ? 'Half term' : n.short;   // "Half term", "Easter holidays"
+// the calendar strip: whole weeks from the Monday before the first day off to the Sunday after the last
+const firstOff = groups.map((g) => addD(g.lastDay, 1)).sort()[0];
+const lastOff = groups.map((g) => addD(g.back, -1)).sort().at(-1)!;
+const calFrom = addD(firstOff, -dow(firstOff));
+const calDays: string[] = [];
+for (let d = calFrom; d <= addD(lastOff, 6 - dow(lastOff)); d = addD(d, 1)) calDays.push(d);
+const bankSet = new Set(banks.map(([d]) => d));
+// for the council picker: each council's dates, ready to show
+const pick = all.map((b) => ({ id: b.h.slug, name: b.h.name, last: day(b.lastDay, false), off: spanText(b.span), back: day(b.back, false), col: colOf(b.span), href: url(holidayPage(b.h)) }));
 const topWho = every ? 'all council schools' : most ? 'most council schools' : names(top.councils);
 const title = `${n.name}: dates for every Yorkshire council`;
 // as many groups as fit in about 158 characters, the biggest first
@@ -76,36 +94,76 @@ const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', it
     <div>
       <nav class="crumbs" aria-label="Breadcrumb"><a href={url('')}>School checker</a><span aria-hidden="true">›</span><a href={url('school-term-dates/')}>Term dates</a><span aria-hidden="true">›</span><span aria-current="page">{n.name}</span></nav>
       <h1>{n.name} in Yorkshire</h1>
-      <div class="nh-answer">
-        <p class="nh-main">{answer}</p>
-        {rest.length > 0 && <ul class="nh-rest">
-          {rest.map((g) => <li><b>{names(g.councils)}:</b> {whenText(g)}</li>)}
-        </ul>}
-        {banks.length > 0 && <p class="nh-bank">{banks.map(([d, w], i) => `${i ? w : w[0].toUpperCase() + w.slice(1)} is ${day(d)}`).join('; ')}. Schools are shut on bank holidays.</p>}
+      <p class="nh-main">{answer}</p>
+
+      <div class="nh-pick" data-pick={JSON.stringify(pick)}>
+        <label for="nh-council">Pick your council</label>
+        <select id="nh-council">
+          <option value="">Choose a council</option>
+          {all.map((b) => <option value={b.h.slug}>{b.h.name}</option>)}
+        </select>
+        <div class="nh-mine" hidden aria-live="polite">
+          <p class="nh-mine-h"></p>
+          <ol class="nh-steps">
+            <li><span>Last day of term</span><b data-k="last"></b></li>
+            <li class="off"><span>{offWord}</span><b data-k="off"></b></li>
+            <li><span>Back at school</span><b data-k="back"></b></li>
+          </ol>
+          <a class="nh-mine-link" href="">Its whole school year</a>
+        </div>
       </div>
-      <p class="lede nh-lede">Every council’s dates for council schools, copied from its own page and checked on {checked}. Academies, free schools and church schools can set their own, so check with your school.</p>
     </div>
   </section>
 
-  <section class="how-sec wrap sec-pale" id="councils">
-    <h2>{n.name}: every council</h2>
-    <p class="intro">{every ? `All ${all.length} councils have the same dates.` : <><mark class="nh-key">Highlighted</mark> dates differ from most councils.</>}</p>
-    <div class="tbl-wrap"><table class="tbl nh-tbl">
-      <thead><tr><th scope="col">Council</th><th scope="col">Last day of term</th><th scope="col">{half ? 'Half term' : 'Holidays'}</th><th scope="col">Back at school</th></tr></thead>
-      <tbody>{all.map((b) => {
-        const diff = b.span.join() !== top.span.join();
-        return <tr class:list={[diff && 'diff']}>
-          <th scope="row"><a href={url(holidayPage(b.h))}>{b.h.name}</a></th>
-          <td>{wd(b.lastDay)}</td>
-          <td>{bt(b.span)}</td>
-          <td>{wd(b.back)}</td>
-        </tr>;
-      })}</tbody>
-    </table></div>
-    <p class="hol-src">Council schools only. Pick your council for its whole year, with its source and training days.</p>
+  <section class="how-sec wrap sec-pale" id="dates">
+    <h2>{every ? `Every council has the same ${half ? 'half term' : 'dates'}` : `${groups.length} sets of dates across Yorkshire`}</h2>
+    <p class="intro">{every ? `All ${all.length} councils break up and go back on the same days.` : `The ${all.length} councils don’t all agree. Find yours below.`}</p>
+    <div class:list={['nh-cards', every && 'one']}>
+      {groups.map((g) => <article class:list={['nh-card', colOf(g.span)]}>
+        <h3>{label(g)}</h3>
+        {(g === top && (every || most)) && <p class="nh-who">{names(g.councils)}</p>}
+        <ol class="nh-steps">
+          <li><span>Last day of term</span><b>{day(g.lastDay, false)}</b></li>
+          <li class="off"><span>{offWord}, {weeks(g) === 1 ? '1 week' : `${weeks(g)} weeks`}</span><b>{spanText(g.span)}</b></li>
+          <li><span>Back at school</span><b>{day(g.back, false)}</b></li>
+        </ol>
+      </article>)}
+    </div>
+
+    <h3 class="sub">On the calendar</h3>
+    <div class="nh-cal" style={`--n:${calDays.length}`} role="img" aria-label={groups.map((g) => `${label(g)}: off ${spanText(g.span)}`).join('. ')}>
+      <div class="nh-cal-row nh-cal-head" aria-hidden="true">
+        <span class="nh-cal-lab"></span>
+        <div class="nh-cal-days">{calDays.map((d) => <span class:list={[dow(d) === 0 && 'wk']}>{dow(d) === 0 ? dm(d) : ''}</span>)}</div>
+      </div>
+      {groups.map((g) => <div class:list={['nh-cal-row', colOf(g.span)]} aria-hidden="true">
+        <span class="nh-cal-lab">{label(g)}</span>
+        <div class="nh-cal-days">{calDays.map((d) => {
+          const off = d > g.lastDay && d < g.back;
+          return <span class:list={[off && 'off', dow(d) > 4 && 'we', bankSet.has(d) && 'bank', dow(d) === 0 && 'wk']} title={`${day(d, false)}${bankSet.has(d) ? ': bank holiday, schools shut' : off ? ': off' : dow(d) > 4 ? '' : ': school'}`}></span>;
+        })}</div>
+      </div>)}
+      <p class="nh-cal-key" aria-hidden="true"><span class="k off"></span> Off school <span class="k"></span> School day <span class="k we"></span> Weekend{banks.length > 0 && <> <span class="k bank"></span> Bank holiday</>}</p>
+    </div>
+    {banks.length > 0 && <p class="nh-bank">{banks.map(([d, w], i) => `${i ? w : w[0].toUpperCase() + w.slice(1)} is ${day(d)}`).join('; ')}. Schools are shut on bank holidays.</p>}
   </section>
 
-  <section class="how-sec wrap">
+  <section class="how-sec wrap" id="councils">
+    <h2>{n.name}: every council</h2>
+    <p class="intro">{every ? `All ${all.length} councils have the same dates.` : 'The colours match the sets of dates above.'}</p>
+    <div class="tbl-wrap"><table class="tbl nh-tbl">
+      <thead><tr><th scope="col">Council</th><th scope="col">Last day of term</th><th scope="col">{half ? 'Half term' : 'Holidays'}</th><th scope="col">Back at school</th></tr></thead>
+      <tbody>{all.map((b) => <tr class={colOf(b.span)} data-c={b.h.slug}>
+        <th scope="row"><span class="nh-dot" aria-hidden="true"></span><a href={url(holidayPage(b.h))}>{b.h.name}</a></th>
+        <td><span class="wd">{wd(b.lastDay).slice(0, 4)}</span>{dm(b.lastDay)}</td>
+        <td>{bt(b.span)}</td>
+        <td><span class="wd">{wd(b.back).slice(0, 4)}</span>{dm(b.back)}</td>
+      </tr>)}</tbody>
+    </table></div>
+    <p class="hol-src">Council schools only, copied from each council’s own page and checked on {checked}. Academies, free schools and church schools can set their own, so check with your school. Pick your council for its whole year, with its source and training days.</p>
+  </section>
+
+  <section class="how-sec wrap sec-pale">
     <div class="nh-nudge">
       <div>
         <h2>{nudge.h}</h2>
@@ -115,7 +173,7 @@ const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', it
     </div>
   </section>
 
-  <section class="how-sec wrap" style="border-top:1px solid var(--line)">
+  <section class="how-sec wrap">
     <h2>Other school holidays</h2>
     <p class="name-list">
       {others.map((o, i) => <>{i > 0 && ' · '}<a class="sch-link" href={url(namedPage(o))}>{o.name}</a></>)}
@@ -131,27 +189,124 @@ const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', it
   </section>
 </Base>
 
+<script>
+  // Pick your council: shows its dates at the top and marks its row in the table. The choice is kept in this browser
+  // so the other holiday pages open on it too.
+  const box = document.querySelector<HTMLElement>('.nh-pick');
+  if (box) {
+    const data: { id: string; name: string; last: string; off: string; back: string; col: string; href: string }[] = JSON.parse(box.dataset.pick!);
+    const sel = box.querySelector('select')!;
+    const mine = box.querySelector<HTMLElement>('.nh-mine')!;
+    const show = (id: string) => {
+      const c = data.find((x) => x.id === id);
+      document.querySelectorAll('.nh-tbl tr.me').forEach((r) => r.classList.remove('me'));
+      if (!c) { mine.hidden = true; return; }
+      sel.value = c.id;
+      mine.className = `nh-mine ${c.col}`;
+      mine.querySelector('.nh-mine-h')!.textContent = `${c.name} council schools`;
+      for (const k of ['last', 'off', 'back'] as const) mine.querySelector(`[data-k="${k}"]`)!.textContent = c[k];
+      mine.querySelector<HTMLAnchorElement>('.nh-mine-link')!.href = c.href;
+      mine.querySelector<HTMLAnchorElement>('.nh-mine-link')!.textContent = `${c.name}’s whole school year`;
+      mine.hidden = false;
+      document.querySelector(`.nh-tbl tr[data-c="${c.id}"]`)?.classList.add('me');
+    };
+    sel.addEventListener('change', () => {
+      show(sel.value);
+      try { sel.value ? localStorage.setItem('ysc-council', sel.value) : localStorage.removeItem('ysc-council'); } catch { /* storage blocked */ }
+    });
+    try { const saved = localStorage.getItem('ysc-council'); if (saved) show(saved); } catch { /* storage blocked */ }
+  }
+</script>
+
 <style>
   .crumbs { display: flex; flex-wrap: wrap; gap: 6px 8px; font-size: 14px; color: var(--muted-2); margin-bottom: 16px; }
   .crumbs a { color: var(--muted); }
   .nh-hero { grid-template-columns: minmax(0, 1fr); }
-  .nh-answer { margin-top: 24px; padding: 20px 24px; background: #fff; border: 2.5px solid var(--ink); border-radius: 18px; box-shadow: 4px 4px 0 var(--ink); max-width: 760px; }
-  .nh-main { font-size: 21px; line-height: 1.45; font-weight: 700; }
-  .nh-rest { margin: 12px 0 0; padding-left: 20px; font-size: 17px; line-height: 1.55; }
-  .nh-bank { margin-top: 12px; font-size: 15px; color: var(--muted); line-height: 1.5; }
-  .nh-lede { margin-top: 20px; max-width: 680px; }
+  .nh-main { margin-top: 18px; font-size: 20px; line-height: 1.5; color: var(--muted); max-width: 720px; }
+
+  /* the colour of each set of dates */
+  .g0 { --c: var(--cobalt); --cb: var(--open-bg); }
+  .g1 { --c: var(--close-pin); --cb: var(--close-bg); }
+  .g2 { --c: var(--good-pin); --cb: var(--good-bg); }
+  .g3 { --c: var(--bad-pin); --cb: var(--bad-bg); }
+
+  .nh-pick { margin-top: 28px; max-width: 760px; padding: 20px 24px; background: #fff; border: 2.5px solid var(--ink); border-radius: 18px; box-shadow: 4px 4px 0 var(--ink); }
+  .nh-pick label { display: block; font-weight: 700; font-size: 17px; margin-bottom: 10px; }
+  .nh-pick select { width: 100%; max-width: 360px; font: inherit; font-size: 17px; padding: 12px 14px; border: 2px solid var(--ink); border-radius: 12px; background: #fff; color: var(--ink); }
+  .nh-mine { margin-top: 18px; padding-top: 18px; border-top: 2px dashed var(--line-2); }
+  .nh-mine-h { font-weight: 700; font-size: 15px; color: var(--muted-2); text-transform: uppercase; letter-spacing: .04em; }
+  .nh-mine-link { display: inline-block; margin-top: 14px; font-weight: 600; color: var(--ink); text-underline-offset: 3px; }
+
+  .nh-steps { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
+  .nh-steps li { display: grid; gap: 2px; padding: 12px 14px; border-radius: 12px; background: var(--pale); }
+  .nh-steps li span { font-size: 14px; color: var(--muted-2); font-weight: 600; }
+  .nh-steps li b { font-size: 18px; line-height: 1.3; }
+  .nh-steps li.off { background: var(--cb, var(--open-bg)); border-left: 6px solid var(--c, var(--cobalt)); }
+  .nh-steps li.off b { font-size: 20px; }
+  .nh-mine .nh-steps { grid-template-columns: 1fr 1.6fr 1fr; }
+
+  .nh-cards { margin-top: 24px; display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 20px; }
+  .nh-cards.one { grid-template-columns: minmax(0, 560px); }
+  .nh-card { background: #fff; border: 2px solid var(--ink); border-top: 10px solid var(--c); border-radius: 16px; padding: 18px 20px 20px; }
+  .nh-card h3 { font-size: 22px; line-height: 1.25; }
+  .nh-who { margin-top: 6px; font-size: 15px; color: var(--muted-2); line-height: 1.5; }
+
+  .nh-cal { margin-top: 16px; background: #fff; border: 2px solid var(--ink); border-radius: 16px; padding: 18px 20px; display: grid; gap: 12px; }
+  .nh-cal-row { display: grid; grid-template-columns: 220px 1fr; gap: 16px; align-items: center; }
+  .nh-cal-lab { font-weight: 700; font-size: 15px; line-height: 1.3; display: flex; gap: 8px; align-items: center; }
+  .nh-cal-row:not(.nh-cal-head) .nh-cal-lab::before { content: ''; flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--c); }
+  .nh-cal-days { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 2px; }
+  .nh-cal-days span { height: 26px; border-radius: 3px; background: var(--pale); border: 1px solid var(--line); position: relative; }
+  .nh-cal-days span.we { background: #ECEEF4; border-color: #ECEEF4; }
+  .nh-cal-days span.off { background: var(--c); border-color: var(--c); }
+  .nh-cal-days span.bank:not(.off) { background: var(--cb); border-color: var(--c); }
+  .nh-cal-days span.bank::after { content: ''; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1.5px var(--ink); }
+  .nh-cal-days span.wk { margin-left: 4px; }
+  .nh-cal-head .nh-cal-days span { height: auto; background: none; border: 0; font-size: 13px; color: var(--muted-2); white-space: nowrap; overflow: visible; }
+  .nh-cal-key { font-size: 14px; color: var(--muted-2); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 4px; }
+  .nh-cal-key .k { width: 16px; height: 16px; border-radius: 3px; background: var(--pale); border: 1px solid var(--line); position: relative; margin-left: 8px; }
+  .nh-cal-key .k:first-child { margin-left: 0; }
+  .nh-cal-key .k.off { background: var(--cobalt); border-color: var(--cobalt); }
+  .nh-cal-key .k.we { background: #ECEEF4; border-color: #ECEEF4; }
+  .nh-cal-key .k.bank { background: var(--cobalt); border-color: var(--cobalt); }
+  .nh-cal-key .k.bank::after { content: ''; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1.5px var(--ink); }
+  .nh-bank { margin-top: 14px; font-size: 15px; color: var(--muted-2); line-height: 1.5; }
+
   .tbl-wrap { margin-top: 24px; background: #fff; border: 2px solid var(--ink); border-radius: 16px; padding: 8px 20px; overflow-x: auto; }
   .nh-tbl td, .nh-tbl th { font-size: 16px; }
   .nh-tbl td { white-space: nowrap; }
-  .nh-tbl tr.diff td { background: var(--pale); font-weight: 600; }
-  .nh-key { background: var(--pale); padding: 0 4px; border-radius: 4px; }
-  .hol-src { margin-top: 16px; font-size: 15px; color: var(--muted-2); line-height: 1.5; }
-  .nh-nudge { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px 32px; padding: 24px 28px; border: 2.5px solid var(--ink); border-radius: 18px; background: var(--pale); }
+  .nh-tbl th[scope=row] { white-space: nowrap; }
+  .nh-tbl .nh-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--c); margin-right: 10px; vertical-align: -1px; }
+  .nh-tbl tbody tr:not(.g0) td { font-weight: 600; }
+  .nh-tbl tr.me td, .nh-tbl tr.me th { background: var(--sticky-soft); }
+  .nh-tbl tr.me th a { font-weight: 700; }
+  .hol-src { margin-top: 16px; font-size: 15px; color: var(--muted-2); line-height: 1.5; max-width: 760px; }
+
+  .nh-nudge { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px 32px; padding: 24px 28px; border: 2.5px solid var(--ink); border-radius: 18px; background: #fff; }
   .nh-nudge h2 { font-size: 30px; }
   .nh-nudge .intro { margin-top: 8px; max-width: 40em; }
   .sch-link { color: inherit; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
   .sch-link:hover { text-decoration-color: var(--ink); }
   .name-list { margin-top: 16px; font-weight: 600; line-height: 1.7; }
-  .sub { margin-top: 28px; font-size: 22px; }
-  @media (max-width: 760px) { .nh-main { font-size: 19px; } .nh-tbl td { white-space: normal; } .nh-tbl td, .nh-tbl th { padding-left: 6px; padding-right: 6px; } .nh-tbl td, .nh-tbl th { font-size: 15px; } .tbl-wrap { padding: 4px 12px; } .nh-nudge h2 { font-size: 26px; } }
+  .sub { margin-top: 36px; font-size: 22px; }
+  @media (max-width: 760px) {
+    .nh-main { font-size: 17px; }
+    .nh-pick { padding: 16px; }
+    .nh-mine .nh-steps { grid-template-columns: 1fr 1fr; }
+    .nh-mine .nh-steps li.off { grid-column: 1 / -1; grid-row: 1; }
+    .nh-cal { padding: 14px 12px; }
+    .nh-cal-row { grid-template-columns: 1fr; gap: 6px; }
+    .nh-cal-head .nh-cal-lab { display: none; }
+    .nh-cal-days { gap: 1px; }
+    .nh-cal-days span { height: 22px; border-radius: 2px; }
+    .nh-cal-days span.wk { margin-left: 2px; }
+    .nh-cal-head .nh-cal-days span { font-size: 11px; }
+    .nh-tbl td, .nh-tbl th { padding-left: 5px; padding-right: 5px; font-size: 14px; }
+    .nh-tbl th, .nh-tbl th[scope=row] { white-space: normal; }
+    .nh-tbl .wd { display: none; }
+    .nh-tbl .nh-dot { vertical-align: 0; }
+    .nh-tbl .nh-dot { margin-right: 6px; width: 10px; height: 10px; }
+    .tbl-wrap { padding: 4px 12px; }
+    .nh-nudge h2 { font-size: 26px; }
+  }
 </style>
