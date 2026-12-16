@@ -481,3 +481,19 @@ a "starting school in September 2027?" box, links to the other holidays and ever
 Linked from the footer (every page), the term dates hub and each council's term dates page. They're in
 `sitemap-pages.xml` dated 2026-12-16 (with the council pages, which now link to them), so the daily IndexNow job sends
 them. To add another (October half term 2027, Christmas 2027, summer 2027): one entry in `NAMED` and a two-line page file.
+
+Later the same day the holiday pages were redesigned for scanning: a "pick your council" box at the top (remembered
+across the three pages), a card per set of dates, a calendar strip and a colour coded table.
+
+**Built 16 December (plan items 2, 3 and 4):**
+* **Item 2:** `components/ReceptionBox.astro`, a postcode box that follows the Reception year: a countdown to
+  15 January, then offer day (16 April), then a plain "choosing a school" box. It sits beside the title on the 15
+  council term date pages (after this year's dates below 1100px wide, so the dates stay first) and on the holiday
+  pages. It sends the postcode to the checker (`/?pc=`) and works without JavaScript.
+* **Item 3:** `lib/ga.ts` sends `postcode_search`, `school_view`, `plan_saved`, `report_signup` and `council_link` (a
+  click to any council's .gov.uk site), plus `reception_nudge` from the new box. To do in GA4: mark the first five as
+  key events (Admin, Events, star each one once it has appeared).
+* **Item 4:** Middlesbrough's title is now "Middlesbrough school admissions 2027: primary catchments and places", with
+  the 15 January deadline in its description. A school whose name is shared now has its post town in its description
+  ("Carlton Primary School, Selby, near Goole"). Every town page with a school named after it asks "Where is the
+  Roundhay Primary School catchment area?" and links to that school by its full name; the Leeds page links it too.

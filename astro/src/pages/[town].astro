@@ -54,6 +54,17 @@ const faqs: [string, string][] = [
     `Apply online to your own council by Friday 15 January 2027, even for a school over the border. For ${t.name} that’s ${ext(c.apply, c.name)}, whose form takes up to ${c.prefs} schools, in the order you want them. Children born between 1 September 2022 and 31 August 2023 start Reception in September 2027.`],
   [`When will I know which school we’ve got?`,
     'Offers go out on national offer day, Friday 16 April 2027, by email from the council. If you miss out, you can join waiting lists and appeal.'],
+  // a school named after the place ("Roundhay Primary School" on the Roundhay page): parents search for its catchment
+  // by its full name, and Google sent them to this page or the council's (Search Console, December 2026)
+  ...(() => {
+    const all = [...t.core, ...t.near], nm = (s: (typeof all)[number]) => pageOf(s.urn)?.name ?? '';
+    // "Roundhay Primary School" before "Roundhay St John's Primary School"
+    const own = all.find((s) => new RegExp(`^${t.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} (Primary|Infant|Junior|Community Primary|C of E Primary|CE Primary)`).test(nm(s))) ?? all.find((s) => nm(s).startsWith(`${t.name} `));
+    if (!own) return [];
+    const full = pageOf(own.urn)!.name;
+    return [[`Where is the ${full} catchment area?`,
+      `${link(own.urn, `${full}: catchment area and admissions`)} has its own page, with ${c.mapData === false ? 'how to find the catchment on the council’s map' : 'its catchment on the map'}, who got a place each year and how far the last place went. Put your postcode in to see your chances there and at every school around ${t.name}.`] as [string, string]];
+  })(),
   // the council's dates, from its school holidays page (lib/holidays.ts)
   [`When are the ${t.name} school holidays?`, `${termAnswer(t.council, t.name, url)} Open it here for its phone number and website.`],
   [`Does this cover secondary schools in ${t.name}?`,

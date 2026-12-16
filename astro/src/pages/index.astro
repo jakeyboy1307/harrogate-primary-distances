@@ -340,6 +340,7 @@ const aboutSchema = { '@context': 'https://schema.org', '@type': 'FAQPage', main
   import { adAreasOf, adCard, areaOf, loadSponsors, sponsorsFor } from '../lib/sponsors';
   import { COVERED } from '../lib/specs';
   import { track } from '../lib/track';
+  import { gaEvent } from '../lib/ga';
   import { url } from '../lib/url';
   import type { SchoolMap } from '../lib/map';
 
@@ -403,7 +404,12 @@ const aboutSchema = { '@context': 'https://schema.org', '@type': 'FAQPage', main
     near = res.near; outside = res.outside; filter = null; showAll = false;
     // count the search by area (only the area, never the postcode)
     const nearestSchool = [...res.near].sort((a, b) => a.straight! - b.straight!)[0];
-    if (p.label !== lastCounted) { lastCounted = p.label; track('search', res.outside || !nearestSchool ? 'outside' : areaOf(nearestSchool)); }
+    if (p.label !== lastCounted) {
+      lastCounted = p.label;
+      const where = res.outside || !nearestSchool ? 'outside' : areaOf(nearestSchool);
+      track('search', where);
+      gaEvent('postcode_search', { area: where, council: String(p.district ?? '') });
+    }
     scoreAll(scored(), mode());
     $('#onboard').hidden = true; $('#about').hidden = true; $('#results').hidden = false;
     const m = mode();

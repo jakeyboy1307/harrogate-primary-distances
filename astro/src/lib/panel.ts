@@ -6,6 +6,7 @@ import { addedText, addSchool, backupOf, getList, onListChange, ordinal, promote
 import { $, chip, toast } from './ui';
 import { adAreasOf, panelSponsors, profileBlock, sponsorsFor } from './sponsors';
 import { track } from './track';
+import { gaEvent } from './ga';
 
 interface Ctx { order: () => number[]; byId: (id: number) => School | undefined; mode: () => Mode; home: () => LatLng | null; onChangeOrder?: () => void }
 let ctx: Ctx;
@@ -51,7 +52,7 @@ export function openPanel(id: number) {
   const s = ctx.byId(id);
   if (!s) return;
   if (current == null) lastFocus = document.activeElement as HTMLElement;
-  if (current !== id) track('panel', String(s.urn));
+  if (current !== id) { track('panel', String(s.urn)); gaEvent('school_view', { council: String(s.council ?? '') }); }
   current = id;
   $('#pBody').innerHTML = body(s, ctx.mode(), ctx.home());
   $('#pBody').scrollTop = 0;

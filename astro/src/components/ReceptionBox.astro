@@ -1,0 +1,95 @@
+---
+// "Child starting school in September 2027?" A postcode box for parents who came for something else (term dates,
+// a holiday), so the visit doesn't end on one page (SEO.md section 12, plan item 2). The message follows the
+// Reception year: before the 15 January deadline it counts down to it, then it waits for offer day (16 April),
+// then it's a plain "choosing a school" box. The build date picks the first one and the browser corrects it, so a
+// page built before a deadline never shows it after. The form sends the postcode to the checker's own page (?pc=),
+// which runs the search; it works without JavaScript too.
+import { url } from '../lib/url';
+
+interface Props {
+  page: string;               // for Analytics: which kind of page the box is on ("term dates", "named holiday")
+  layout?: 'aside' | 'wide';  // aside: a card beside the hero; wide: a full width band
+  id?: string;                // when a page has two (one for wide screens, one for phones), each needs its own
+  example?: string;           // a local postcode for the placeholder
+}
+const { page, layout = 'wide', id = 'rbox', example = 'LS8 2LJ' } = Astro.props;
+
+const DEADLINE = '2027-01-15', OFFERS = '2027-04-16';
+const PHASES = [
+  { key: 'apply', until: DEADLINE, tag: 'Reception 2027', h: 'Child starting school in September 2027?',
+    p: 'Applications close on <b>Friday 15 January</b>. See your catchment school and your chances at every primary school nearby, from the council’s own figures.' },
+  { key: 'offers', until: OFFERS, tag: 'Offer day 16 April', h: 'Waiting for a Reception place?',
+    p: 'Offers come on <b>Friday 16 April</b>. See how far places went at every primary school near you in each of the last four years.' },
+  { key: 'any', until: '9999-12-31', tag: 'Free school checker', h: 'Choosing a primary school?',
+    p: 'See your catchment school and how far places went at every primary school nearby, from the councils’ own figures.' },
+];
+const built = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(new Date());
+const start = PHASES.find((x) => built <= x.until)!.key;
+---
+<aside class:list={['rbox', `rbox-${layout}`]} data-rbox data-page={page} aria-labelledby={`${id}-h`}>
+  {PHASES.map((x) => (
+    <div class="rbox-msg" data-phase={x.key} data-until={x.until} hidden={x.key !== start}>
+      <p class="rbox-tag"><span>{x.tag}</span>{x.key === 'apply' && <span class="rbox-left" data-left hidden></span>}</p>
+      <h2 class="rbox-h" id={x.key === start ? `${id}-h` : undefined}>{x.h}</h2>
+      <p class="rbox-p" set:html={x.p} />
+    </div>
+  ))}
+  <form class="rbox-form" action={url('')} method="get">
+    <label class="rbox-label" for={`${id}-pc`}>Your postcode</label>
+    <div class="rbox-row">
+      <input class="rbox-input" id={`${id}-pc`} name="pc" autocomplete="postal-code" placeholder={`For example ${example}`} spellcheck="false" required pattern=" *[A-Za-z]{1,2}[0-9][A-Za-z0-9]? *[0-9][A-Za-z]{2} *" title="A full postcode, like LS8 2LJ" />
+      <button class="btn btn-primary rbox-btn" type="submit">Check my chances</button>
+    </div>
+    <p class="rbox-small">Free. Your postcode is never stored or shared.</p>
+  </form>
+</aside>
+
+<script>
+  import { gaEvent } from '../lib/ga';
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(new Date());
+  document.querySelectorAll<HTMLElement>('[data-rbox]').forEach((box) => {
+    // show the message for today, in case the page was built before a deadline passed
+    const msgs = [...box.querySelectorAll<HTMLElement>('.rbox-msg')];
+    const now = msgs.find((m) => today <= m.dataset.until!) ?? msgs[msgs.length - 1];
+    msgs.forEach((m) => { m.hidden = m !== now; });
+    const h = now.querySelector('.rbox-h');
+    if (h && !h.id) { msgs.forEach((m) => m.querySelector('.rbox-h')?.removeAttribute('id')); h.id = box.getAttribute('aria-labelledby')!; }
+    // "29 days left", "Last day today"
+    const left = now.querySelector<HTMLElement>('[data-left]');
+    if (left) {
+      const days = Math.round((Date.parse(`${now.dataset.until}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 864e5);
+      left.textContent = days === 0 ? 'Last day today' : days === 1 ? '1 day left' : `${days} days left`;
+      left.hidden = false;
+    }
+    box.querySelector('form')!.addEventListener('submit', () => gaEvent('reception_nudge', { box_page: box.dataset.page!, phase: now.dataset.phase! }));
+  });
+</script>
+
+<style>
+  .rbox { background: var(--sticky-soft); border: 2.5px solid var(--ink); border-radius: 20px; box-shadow: 5px 5px 0 var(--ink); padding: 24px; }
+  .rbox-tag { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+  .rbox-tag span { padding: 4px 10px; border-radius: 999px; background: var(--ink); color: #fff; }
+  .rbox-tag .rbox-left { background: var(--sticky); color: var(--ink); border: 1.5px solid var(--ink); }
+  .rbox-h { margin-top: 14px; font: 700 28px/1.15 var(--display); letter-spacing: -0.02em; }
+  .rbox-p { margin-top: 10px; font-size: 16px; line-height: 1.55; color: var(--muted); }
+  .rbox-p b { color: var(--ink); }
+  .rbox-form { margin-top: 18px; }
+  .rbox-label { display: block; font-weight: 700; font-size: 15px; margin-bottom: 8px; }
+  .rbox-row { display: flex; flex-direction: column; gap: 10px; }
+  .rbox-input { width: 100%; height: 56px; padding: 0 18px; border: 2.5px solid var(--ink); border-radius: 14px; background: #fff; color: var(--ink); font: 700 20px var(--body); letter-spacing: .06em; text-transform: uppercase; }
+  .rbox-input::placeholder { text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 16px; color: var(--muted-2); }
+  .rbox-btn { height: 54px; font-size: 17px; width: 100%; }
+  .rbox-small { margin-top: 10px; font-size: 13px; color: var(--muted-2); }
+
+  .rbox-aside { width: 380px; flex-shrink: 0; align-self: flex-end; }
+
+  /* wide: words on the left, the form on the right */
+  .rbox-wide { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px 40px; align-items: center; padding: 28px 32px; }
+  .rbox-wide .rbox-h { font-size: 32px; }
+  .rbox-wide .rbox-form { margin-top: 0; }
+
+  @media (max-width: 1100px) { .rbox-aside { width: 100%; max-width: 560px; align-self: stretch; } }
+  @media (max-width: 860px) { .rbox-wide { grid-template-columns: minmax(0, 1fr); padding: 22px; } .rbox-wide .rbox-h { font-size: 26px; } }
+  @media (max-width: 760px) { .rbox { padding: 20px; box-shadow: 4px 4px 0 var(--ink); } .rbox-h { font-size: 24px; } }
+</style>

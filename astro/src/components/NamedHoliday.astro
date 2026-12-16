@@ -3,6 +3,7 @@
 // comes first ("most schools: these dates"), then every council side by side, then the councils' own pages.
 import Base from '../layouts/Base.astro';
 import Faqs from './Faqs.astro';
+import ReceptionBox from './ReceptionBox.astro';
 import { url } from '../lib/url';
 import { dateOnly, day, short } from '../lib/holidays';
 import { NAMED, spanText, banksIn, breaksFor, groupsFor, holidayPage, namedBySlug, namedPage, names, whenText } from '../lib/named';
@@ -56,14 +57,6 @@ for (const g of rest) {
 }
 
 const answer = `${every ? 'Every Yorkshire council has' : most ? 'Most Yorkshire council schools have' : `Schools in ${names(top.councils)} have`} ${half ? n.short : `${n.short.replace(' holidays', '')} off`} from ${spanText(top.span)}. The last day of term is ${day(top.lastDay, false)} and ${every || most ? 'schools go' : 'they go'} back on ${day(top.back, false)}.`;
-
-// Reception applications close on 15 January 2027 and offers come on 16 April 2027 (every council's own page)
-const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(new Date());
-const nudge = today <= '2027-01-15'
-  ? { h: 'Child starting school in September 2027?', p: 'Reception applications close on Friday 15 January 2027. Put in your postcode to see your catchment school and your chances at every primary school nearby, from the council’s own figures.' }
-  : today <= '2027-04-16'
-    ? { h: 'Waiting for a Reception place?', p: 'Offers come on Friday 16 April 2027. Put in your postcode to see how far places went at every primary school nearby in each of the last four years.' }
-    : { h: 'Choosing a primary school?', p: 'Put in your postcode to see your catchment school and how far places went at every primary school nearby, from the councils’ own figures.' };
 
 const others = NAMED.filter((x) => x.slug !== n.slug);
 const faqs: [string, string][] = [
@@ -164,13 +157,7 @@ const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', it
   </section>
 
   <section class="how-sec wrap sec-pale">
-    <div class="nh-nudge">
-      <div>
-        <h2>{nudge.h}</h2>
-        <p class="intro">{nudge.p}</p>
-      </div>
-      <a class="btn btn-primary" href={url('')}>Check your postcode</a>
-    </div>
+    <ReceptionBox page="named holiday" layout="wide" />
   </section>
 
   <section class="how-sec wrap">
@@ -282,9 +269,6 @@ const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', it
   .nh-tbl tr.me th a { font-weight: 700; }
   .hol-src { margin-top: 16px; font-size: 15px; color: var(--muted-2); line-height: 1.5; max-width: 760px; }
 
-  .nh-nudge { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px 32px; padding: 24px 28px; border: 2.5px solid var(--ink); border-radius: 18px; background: #fff; }
-  .nh-nudge h2 { font-size: 30px; }
-  .nh-nudge .intro { margin-top: 8px; max-width: 40em; }
   .sch-link { color: inherit; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
   .sch-link:hover { text-decoration-color: var(--ink); }
   .name-list { margin-top: 16px; font-weight: 600; line-height: 1.7; }
@@ -307,6 +291,5 @@ const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', it
     .nh-tbl .nh-dot { vertical-align: 0; }
     .nh-tbl .nh-dot { margin-right: 6px; width: 10px; height: 10px; }
     .tbl-wrap { padding: 4px 12px; }
-    .nh-nudge h2 { font-size: 26px; }
-  }
+    }
 </style>

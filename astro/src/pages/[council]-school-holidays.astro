@@ -1,5 +1,6 @@
 ---
 import Faqs from '../components/Faqs.astro';
+import ReceptionBox from '../components/ReceptionBox.astro';
 // A council's school holidays and term dates (lib/holidays.ts): /north-yorkshire-school-holidays/ and the like.
 // Written for what parents type all year round (Google's suggestions, November 2026): "<town> school holidays
 // 2026 27", "school term dates <council> 2027", "<council> half term". Every date is the council's own, copied
@@ -27,6 +28,8 @@ const areas = areasOf(h.council).map((a) => AREA_INFO[a]);
 const towns = townPages().filter((t) => t.council === h.council).sort((a, b) => a.name.localeCompare(b.name));
 const places = [...new Set([...areas.map((a) => a.short), ...towns.filter((t) => t.kind === 'town').map((t) => t.name)])].filter((p) => p !== h.name);
 const someplaces = places.slice(0, 8);
+// a real postcode from the council, for the Reception box's example
+const example = areas.find((a) => /\d/.test(a.example?.[0] ?? ''))?.example?.[0];
 
 // Titles lead with "term dates": in Serpstat's UK figures (2 December 2026) "<council> term dates" is searched far
 // more than "<council> school holidays" (Sheffield 1,600 a month, Leeds 1,000, East Riding 1,000, North Yorkshire 720).
@@ -89,6 +92,9 @@ const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', it
       <p class="next-up" id="nextUp" hidden></p>
       <p class="area-acts"><a class="btn btn-primary" href={`#y${now.label.slice(0, 4)}`}>{now.label} dates</a>{later && <a class="btn" href={`#y${later.label.slice(0, 4)}`}>{later.label} dates</a>}</p>
     </div>
+    <!-- beside the title on wider screens; on phones it comes after this year's dates instead (below), so the dates
+         parents came for stay first -->
+    <div class="rb-desk"><ReceptionBox page="term dates" layout="aside" id="rb1" example={example} /></div>
   </section>
 
   {h.years.map((yr, i) => (
@@ -101,6 +107,7 @@ const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', it
       {yr.notes?.map((n) => <p class="hol-note" set:html={n} />)}
       {namedFor(yr.label).length > 0 && <p class="hol-named">Across Yorkshire: {namedFor(yr.label).map((n, j) => <>{j > 0 && ' · '}<a href={url(namedPage(n))}>{n.name}</a></>)}, every council side by side.</p>}
       <p class="hol-src">Source: {yr.sources.map((s, j) => <>{j > 0 && ', and '}<a href={s.url} target="_blank" rel="noopener">{s.text}</a></>)}. Checked against it on {checked}.</p>
+      {i === 0 && <div class="rb-mob"><ReceptionBox page="term dates" layout="wide" id="rb2" example={example} /></div>}
     </section>
   ))}
 
@@ -184,11 +191,14 @@ const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', it
   .hol-named { margin-top: 16px; font-weight: 600; line-height: 1.6; }
   .sch-link { color: inherit; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
   .sch-link:hover { text-decoration-color: var(--ink); }
+  .rb-desk { display: contents; }
+  .rb-mob { display: none; margin-top: 36px; }
   .split-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; }
   .split-2 h2 { font-size: 36px; }
   .split-2 .intro + .intro { margin-top: 12px; }
   .name-list { margin-top: 16px; font-weight: 600; line-height: 1.7; }
   .sub { margin-top: 28px; font-size: 22px; }
   @media (max-width: 960px) { .split-2 { grid-template-columns: 1fr; } }
+  @media (max-width: 1100px) { .rb-desk { display: none; } .rb-mob { display: block; } }
   @media (max-width: 760px) { .split-2 h2 { font-size: 30px; } .hol-tbl td { font-size: 15px; } .hol-tbl td:first-child { width: 40%; } .tbl-wrap { padding: 4px 12px; } }
 </style>

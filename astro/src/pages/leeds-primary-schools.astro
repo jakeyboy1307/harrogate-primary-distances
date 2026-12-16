@@ -4,11 +4,15 @@ import CouncilPage from '../components/CouncilPage.astro';
 import { loadArea, openLatest } from '../lib/areas';
 import { ldFaqs, ldBorder, ldTail } from '../lib/leeds';
 import { HUBS } from '../lib/hubs';
+import { url } from '../lib/url';
 const schools = loadArea(HUBS['Leeds'].file);
 const faqs: [string, string][] = [
   ...ldFaqs('Leeds', openLatest(schools).length, schools.length),
   ldBorder('Leeds', 'From Wakefield, Bradford or Harrogate, that’s Wakefield Council, Bradford Council or North Yorkshire Council'),
   ...ldTail,
+  // Search Console (December 2026): "roundhay primary school catchment area" found this page, not the school's own
+  ['How do I see one school’s catchment area, like Roundhay Primary School?',
+    `Every Leeds primary school has its own page with its catchment, who got a place each year and how far the last place went. For example <a href="${url('schools/roundhay-primary-school/')}">Roundhay Primary School: catchment area and admissions</a>, or see <a href="${url('roundhay-primary-schools/')}">every primary school in Roundhay</a>.`],
 ];
 ---
 <CouncilPage council="Leeds"

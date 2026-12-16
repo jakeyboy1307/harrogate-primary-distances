@@ -98,6 +98,8 @@ const shareImage = new URL(url('share.png'), Astro.site).href;
       // daily visitor counts for the admin dashboard (no cookies, nothing that identifies anyone, and never the
       // site owner's own browsing: lib/consent.ts). Google Analytics is separate, and only runs after an Accept.
       import { startTracking } from '../lib/track';
+      import { watchCouncilLinks } from '../lib/ga';
+      watchCouncilLinks();
       startTracking(document.body.dataset.page || location.pathname.toLowerCase().replace(/\/?$/, '/'));
     </script>
   </body>

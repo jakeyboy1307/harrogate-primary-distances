@@ -1,6 +1,7 @@
 // What the site remembers on this device: the ranked list (of school URNs) and the last search.
 import { council, type Mode, type Place } from './engine';
 import legacyIds from './legacy-ids.json';
+import { gaEvent } from './ga';
 
 const get = <T>(k: string, d: T): T => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } };
 const set = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
@@ -75,11 +76,13 @@ export function addSchool(urn: number): AddResult {
   if (list.length < listMax()) {
     setList([...list, urn]);
     set(BACKUP_KEY, getBackups().filter((u) => u !== urn));
+    gaEvent('plan_saved', { list: 'choice' });
     return 'added';
   }
   if (getBackups().length >= MAX_BACKUPS) return 'full';
   set(BACKUP_KEY, [...getBackups(), urn]);
   emit();
+  gaEvent('plan_saved', { list: 'backup' });
   return 'backup';
 }
 export function addedText(urn: number, r: AddResult) {

@@ -24,7 +24,10 @@ const typeText = s.type;   // already in sentence case: "academy", "C of E volun
 const town = s.addr?.split(',').map((x) => x.trim()).filter((x) => x && x !== s.postcode && !x.includes(s.postcode)).pop();
 const placeFull = s.council === 'York' && s.place !== 'York' ? `${s.place}, York` : s.place;   // York schools' places are wards
 // nothing when the name already says where it is ("St Peter's Primary School, Harrogate", "St Mary's Knaresborough")
-const where = p.name.includes(',') || (p.withPlace && p.short.includes(s.place)) ? ''
+// a shared name with a council added ("Carlton Primary School, Selby") still gets its post town, so a parent can tell
+// it from the other one: "near Goole"
+const where = p.name.includes(',') ? (town && !p.name.includes(town) ? `near ${town}` : '')
+  : p.withPlace && p.short.includes(s.place) ? ''
   : !p.short.includes(s.place) ? `in ${placeFull}` : town && town !== s.place ? `near ${town}` : '';
 const article = /^[aeiou]/i.test(typeText) ? 'an' : 'a';
 const shortArticle = /^[aeiou]/i.test(p.short) ? 'an' : 'a';   // "an Acklam Whin catchment area map"
@@ -60,7 +63,7 @@ const title = [', Ofsted and admissions', ' and Ofsted', ''].map((end) => `${p.n
   ?? `${p.name}${joiner}catchment area`;
 // the same for the description: the fullest wording that fits in the ~160 characters Google shows
 const description = [
-  `${p.name}${where ? ` ${where}` : ''}: is your home in its catchment area? See who got a place each year, its Ofsted rating and your chances by postcode.`,
+  `${p.name}${where ? `${p.name.includes(',') ? ',' : ''} ${where}` : ''}: is your home in its catchment area? See who got a place each year, its Ofsted rating and your chances by postcode.`,
   `${p.name}: is your home in its catchment area? See who got a place each year, its Ofsted rating and your chances by postcode.`,
 ].find((d) => d.length <= 160) ?? `${p.name}: who got a place each year, its Ofsted rating and your chances by postcode.`;
 
