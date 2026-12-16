@@ -5,6 +5,7 @@ import { url } from '../lib/url';
 import { AREA_INFO, COVERED } from '../lib/specs';
 import { HUBS } from '../lib/hubs';
 import { HOLIDAYS, holidayPage } from '../lib/holidays';
+import { NAMED, namedPage } from '../lib/named';
 import { schoolPages } from '../lib/schoolpages';
 
 export const GET: APIRoute = ({ site }) => {
@@ -37,6 +38,7 @@ ${areas.map((a) => `- [${a.short} primary schools](${abs(a.page)}): ${a.name}`).
 ## Term dates and school holidays
 
 - [Yorkshire school term dates](${abs('school-term-dates/')}): every council's half terms and holidays side by side
+${NAMED.map((n) => `- [${n.name}](${abs(namedPage(n))}): every Yorkshire council's dates side by side`).join('\n')}
 ${HOLIDAYS.map((h) => `- [${h.name} term dates](${abs(holidayPage(h))})`).join('\n')}
 
 ## Optional

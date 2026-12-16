@@ -6,6 +6,7 @@ import { url } from '../lib/url';
 import { AREA_INFO, councilLabel } from '../lib/specs';
 import { HUBS } from '../lib/hubs';
 import { byCouncil } from '../lib/places';
+import { NAMED, namedPage } from '../lib/named';
 // One link per council: its council page, or its only (or first) area page where it has none (York, Wakefield).
 // The 57 areas and 140 towns are on /areas/ and in the "Find your town" box, not listed here.
 // The biggest towns that have their own page but no council page are listed too, so every page links to them, as it
@@ -85,6 +86,7 @@ const logos = LOGOS.map(([file, name, w96]) => {
       <a href={url('how-places-work/')}>How places work</a>
       <a href={url('how-places-work/#sources')}>Where our numbers come from</a>
       <a href={url('school-term-dates/')}>Term dates</a>
+      {NAMED.map((n) => <a href={url(namedPage(n))}>{n.name}</a>)}
       <a href={url('about/')}>About</a>
       <Feedback />
       <a href={url('privacy/')}>Privacy</a>

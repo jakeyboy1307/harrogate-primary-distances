@@ -474,3 +474,10 @@ other cities' 30 to 80 positions.
 | Pages per session from term date pages | 1.0 | 1.3 |
 | GA4 key events recorded | none | all five |
 | Secondary pages live | 0 | Leeds, Sheffield, Harrogate and their schools |
+
+**Built 16 December (plan item 1):** `/february-half-term-2027/`, `/easter-holidays-2027/` and `/may-half-term-2027/`,
+from `lib/named.ts` and `components/NamedHoliday.astro`. Each opens with the answer, then every council side by side,
+a "starting school in September 2027?" box, links to the other holidays and every council's page, and FAQ markup.
+Linked from the footer (every page), the term dates hub and each council's term dates page. They're in
+`sitemap-pages.xml` dated 2026-12-16 (with the council pages, which now link to them), so the daily IndexNow job sends
+them. To add another (October half term 2027, Christmas 2027, summer 2027): one entry in `NAMED` and a two-line page file.

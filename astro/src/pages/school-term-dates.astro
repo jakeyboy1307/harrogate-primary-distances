@@ -4,6 +4,7 @@
 // dates as the [council]-school-holidays pages, which hold the detail. Linked from the home page and the footer.
 import Base from '../layouts/Base.astro';
 import Faqs from '../components/Faqs.astro';
+import { NAMED, namedPage } from '../lib/named';
 import { url } from '../lib/url';
 import { HOLIDAYS, christmas, dateOnly, day, easter, holidayPage, live, range, summerFrom, summerTo, type Holidays, type Year } from '../lib/holidays';
 
@@ -83,6 +84,7 @@ const years = labels.map(yearLabel);
       <h1>Yorkshire school term dates {years.map((y, i) => <>{i > 0 && ' and '}<span class="nb">{y}</span></>)}</h1>
       <p class="lede">Every council’s half terms and holidays, side by side. Pick yours for the full dates, bank holidays and training days. Copied from the councils’ own pages and last checked on {dateOnly(latestCheck)}.</p>
       <p class="area-acts">{labels.map((l, i) => <a class:list={['btn', i === 0 && 'btn-primary']} href={`#y${l.slice(0, 4)}`}>Compare {yearLabel(l)}</a>)}</p>
+      <p class="td-named">By holiday: {NAMED.map((n, i) => <>{i > 0 && ' · '}<a href={url(namedPage(n))}>{n.name}</a></>)}</p>
     </div>
   </section>
 
@@ -147,6 +149,7 @@ const years = labels.map(yearLabel);
   .crumbs a { color: var(--muted); }
   .td-hero { grid-template-columns: minmax(0, 1fr); }
   .td-hero .lede { max-width: 680px; }
+  .td-named { margin-top: 20px; font-weight: 600; line-height: 1.6; }
   .area-acts { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
   /* a card per council */
   .td-cards-sec { padding-bottom: 80px; }

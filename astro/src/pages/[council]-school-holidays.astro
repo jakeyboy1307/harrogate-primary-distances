@@ -9,6 +9,7 @@ import { url } from '../lib/url';
 import { AREA_INFO, listOf } from '../lib/specs';
 import { areasOf } from '../lib/hubs';
 import { townPages } from '../lib/towns';
+import { namedFor, namedPage } from '../lib/named';
 import { HOLIDAYS, brief, christmas, dateOnly, day, easter, live, range, rows, schoolsPageOf, short, summerFrom, summerTo, type Holidays } from '../lib/holidays';
 
 export function getStaticPaths() {
@@ -98,6 +99,7 @@ const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', it
         <tbody>{rows(h, i).map((r) => <tr class={`hol-${r.kind}`}><td>{r.kind === 'term' ? <b>{r.what}</b> : r.what}</td><td>{r.dates}</td></tr>)}</tbody>
       </table></div>
       {yr.notes?.map((n) => <p class="hol-note" set:html={n} />)}
+      {namedFor(yr.label).length > 0 && <p class="hol-named">Across Yorkshire: {namedFor(yr.label).map((n, j) => <>{j > 0 && ' · '}<a href={url(namedPage(n))}>{n.name}</a></>)}, every council side by side.</p>}
       <p class="hol-src">Source: {yr.sources.map((s, j) => <>{j > 0 && ', and '}<a href={s.url} target="_blank" rel="noopener">{s.text}</a></>)}. Checked against it on {checked}.</p>
     </section>
   ))}
@@ -179,6 +181,7 @@ const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', it
   .hol-note { margin-top: 16px; color: var(--muted); line-height: 1.55; max-width: 48em; }
   .hol-src { margin-top: 16px; font-size: 15px; color: var(--muted-2); line-height: 1.5; }
   .hol-src a { color: var(--muted); }
+  .hol-named { margin-top: 16px; font-weight: 600; line-height: 1.6; }
   .sch-link { color: inherit; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
   .sch-link:hover { text-decoration-color: var(--ink); }
   .split-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; }

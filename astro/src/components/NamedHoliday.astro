@@ -1,0 +1,157 @@
+---
+// One named holiday across every Yorkshire council (lib/named.ts): /easter-holidays-2027/ and the like. The answer
+// comes first ("most schools: these dates"), then every council side by side, then the councils' own pages.
+import Base from '../layouts/Base.astro';
+import Faqs from './Faqs.astro';
+import { url } from '../lib/url';
+import { dateOnly, day, short } from '../lib/holidays';
+import { NAMED, spanText, banksIn, breaksFor, groupsFor, holidayPage, namedBySlug, namedPage, names, whenText } from '../lib/named';
+
+interface Props { slug: string }
+const n = namedBySlug(Astro.props.slug);
+const all = breaksFor(n);
+const groups = groupsFor(n);
+const [top, ...rest] = groups;
+const most = top.councils.length * 2 > all.length;
+const checked = dateOnly(all.map((b) => b.h.checked).sort().at(-1)!);
+const banks = banksIn(n);
+const yr = n.name.slice(-4);
+const half = n.kind === 'half term';
+const the = half ? n.short : `the ${n.short}`;           // "February half term", "the Easter holidays"
+
+// "26 Mar to 9 Apr", "15 to 19 Feb": short enough for the search snippet
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const dm = (s: string) => `${+s.slice(8, 10)} ${MON[+s.slice(5, 7) - 1]}`;
+const DY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const wd = (s: string) => `${DY[new Date(`${s}T12:00:00Z`).getUTCDay()]} ${dm(s)}`;   // "Thu 25 Mar"
+const bt = ([a, b]: [string, string]) => (a.slice(0, 7) === b.slice(0, 7) ? `${+a.slice(8, 10)} to ${dm(b)}` : `${dm(a)} to ${dm(b)}`);
+
+const every = groups.length === 1;
+const topWho = every ? 'all council schools' : most ? 'most council schools' : names(top.councils);
+const title = `${n.name}: dates for every Yorkshire council`;
+// as many groups as fit in about 158 characters, the biggest first
+let description = `${n.name} in Yorkshire: ${topWho} ${bt(top.span)}.`;
+for (const g of rest) {
+  const more = ` ${names(g.councils)} ${bt(g.span)}.`;
+  if ((description + more).length > 158) break;
+  description += more;
+}
+
+const answer = `${every ? 'Every Yorkshire council has' : most ? 'Most Yorkshire council schools have' : `Schools in ${names(top.councils)} have`} ${half ? n.short : `${n.short.replace(' holidays', '')} off`} from ${spanText(top.span)}. The last day of term is ${day(top.lastDay, false)} and ${every || most ? 'schools go' : 'they go'} back on ${day(top.back, false)}.`;
+
+// Reception applications close on 15 January 2027 and offers come on 16 April 2027 (every council's own page)
+const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(new Date());
+const nudge = today <= '2027-01-15'
+  ? { h: 'Child starting school in September 2027?', p: 'Reception applications close on Friday 15 January 2027. Put in your postcode to see your catchment school and your chances at every primary school nearby, from the council’s own figures.' }
+  : today <= '2027-04-16'
+    ? { h: 'Waiting for a Reception place?', p: 'Offers come on Friday 16 April 2027. Put in your postcode to see how far places went at every primary school nearby in each of the last four years.' }
+    : { h: 'Choosing a primary school?', p: 'Put in your postcode to see your catchment school and how far places went at every primary school nearby, from the councils’ own figures.' };
+
+const others = NAMED.filter((x) => x.slug !== n.slug);
+const faqs: [string, string][] = [
+  [`When ${half ? 'is' : 'are'} ${the} ${yr}?`,
+    `${answer}${rest.length ? ` ${rest.map((g) => `In ${names(g.councils)}: ${whenText(g)}.`).join(' ')}` : ''}`],
+  [`When do schools break up for ${n.short} ${yr}?`,
+    groups.map((g) => `${g === top && every ? 'Every council' : g === top && most ? 'Most councils' : names(g.councils)}: ${day(g.lastDay)} is the last day of term`).join('. ') + '.'],
+  [`When do children go back to school after ${n.short} ${yr}?`,
+    groups.map((g) => `${g === top && every ? 'Every council' : g === top && most ? 'Most councils' : names(g.councils)}: ${day(g.back)}`).join('. ') + '.'],
+  [`Do all Yorkshire schools have the same ${n.short}?`,
+    `No. ${groups.length === 1 ? `All ${all.length} councils here set the same dates, but` : `The ${all.length} councils here set ${groups.length} different sets of dates, and`} academies, free schools and church schools can set their own. Check your school’s website before you book anything.`],
+  ...(n.which === 'easter' ? [[`When is Easter ${yr}?`,
+    `Easter Sunday is 28 March ${yr}. ${banks.map(([d, w]) => `${w} (${day(d, false)})`).join(' and ')} are bank holidays, so schools are shut on them${groups.some((g) => g.span[0] > banks[banks.length - 1]?.[0]) ? ', even where the Easter holidays start later' : ''}.`] as [string, string]] : []),
+  ['Are training (INSET) days included?',
+    'No. Every school has five training days a year and picks most of them itself, often next to a holiday. Your school will tell you its dates.'],
+];
+const faqSchema = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqs.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a.replace(/<[^>]+>/g, '') } })) };
+const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+  { '@type': 'ListItem', position: 1, name: 'School checker', item: new URL(url(''), Astro.site).href },
+  { '@type': 'ListItem', position: 2, name: 'Term dates', item: new URL(url('school-term-dates/'), Astro.site).href },
+  { '@type': 'ListItem', position: 3, name: n.name, item: new URL(url(namedPage(n)), Astro.site).href },
+] };
+---
+<Base title={title} description={description}>
+  <script slot="head" is:inline type="application/ld+json" set:html={JSON.stringify([faqSchema, crumbs])} />
+
+  <section class="how-hero wrap nh-hero">
+    <div>
+      <nav class="crumbs" aria-label="Breadcrumb"><a href={url('')}>School checker</a><span aria-hidden="true">›</span><a href={url('school-term-dates/')}>Term dates</a><span aria-hidden="true">›</span><span aria-current="page">{n.name}</span></nav>
+      <h1>{n.name} in Yorkshire</h1>
+      <div class="nh-answer">
+        <p class="nh-main">{answer}</p>
+        {rest.length > 0 && <ul class="nh-rest">
+          {rest.map((g) => <li><b>{names(g.councils)}:</b> {whenText(g)}</li>)}
+        </ul>}
+        {banks.length > 0 && <p class="nh-bank">{banks.map(([d, w], i) => `${i ? w : w[0].toUpperCase() + w.slice(1)} is ${day(d)}`).join('; ')}. Schools are shut on bank holidays.</p>}
+      </div>
+      <p class="lede nh-lede">Every council’s dates for council schools, copied from its own page and checked on {checked}. Academies, free schools and church schools can set their own, so check with your school.</p>
+    </div>
+  </section>
+
+  <section class="how-sec wrap sec-pale" id="councils">
+    <h2>{n.name}: every council</h2>
+    <p class="intro">{every ? `All ${all.length} councils have the same dates.` : <><mark class="nh-key">Highlighted</mark> dates differ from most councils.</>}</p>
+    <div class="tbl-wrap"><table class="tbl nh-tbl">
+      <thead><tr><th scope="col">Council</th><th scope="col">Last day of term</th><th scope="col">{half ? 'Half term' : 'Holidays'}</th><th scope="col">Back at school</th></tr></thead>
+      <tbody>{all.map((b) => {
+        const diff = b.span.join() !== top.span.join();
+        return <tr class:list={[diff && 'diff']}>
+          <th scope="row"><a href={url(holidayPage(b.h))}>{b.h.name}</a></th>
+          <td>{wd(b.lastDay)}</td>
+          <td>{bt(b.span)}</td>
+          <td>{wd(b.back)}</td>
+        </tr>;
+      })}</tbody>
+    </table></div>
+    <p class="hol-src">Council schools only. Pick your council for its whole year, with its source and training days.</p>
+  </section>
+
+  <section class="how-sec wrap">
+    <div class="nh-nudge">
+      <div>
+        <h2>{nudge.h}</h2>
+        <p class="intro">{nudge.p}</p>
+      </div>
+      <a class="btn btn-primary" href={url('')}>Check your postcode</a>
+    </div>
+  </section>
+
+  <section class="how-sec wrap" style="border-top:1px solid var(--line)">
+    <h2>Other school holidays</h2>
+    <p class="name-list">
+      {others.map((o, i) => <>{i > 0 && ' · '}<a class="sch-link" href={url(namedPage(o))}>{o.name}</a></>)}
+      {' · '}<a class="sch-link" href={url('school-term-dates/')}>Every council’s term dates side by side</a>
+    </p>
+    <h3 class="sub">Term dates by council</h3>
+    <p class="name-list">{all.map((b, i) => <>{i > 0 && ' · '}<a class="sch-link" href={url(holidayPage(b.h))}>{b.h.name} term dates</a></>)}</p>
+  </section>
+
+  <section class="how-sec sec-pale wrap">
+    <h2>Questions parents ask</h2>
+    <Faqs items={faqs} />
+  </section>
+</Base>
+
+<style>
+  .crumbs { display: flex; flex-wrap: wrap; gap: 6px 8px; font-size: 14px; color: var(--muted-2); margin-bottom: 16px; }
+  .crumbs a { color: var(--muted); }
+  .nh-hero { grid-template-columns: minmax(0, 1fr); }
+  .nh-answer { margin-top: 24px; padding: 20px 24px; background: #fff; border: 2.5px solid var(--ink); border-radius: 18px; box-shadow: 4px 4px 0 var(--ink); max-width: 760px; }
+  .nh-main { font-size: 21px; line-height: 1.45; font-weight: 700; }
+  .nh-rest { margin: 12px 0 0; padding-left: 20px; font-size: 17px; line-height: 1.55; }
+  .nh-bank { margin-top: 12px; font-size: 15px; color: var(--muted); line-height: 1.5; }
+  .nh-lede { margin-top: 20px; max-width: 680px; }
+  .tbl-wrap { margin-top: 24px; background: #fff; border: 2px solid var(--ink); border-radius: 16px; padding: 8px 20px; overflow-x: auto; }
+  .nh-tbl td, .nh-tbl th { font-size: 16px; }
+  .nh-tbl td { white-space: nowrap; }
+  .nh-tbl tr.diff td { background: var(--pale); font-weight: 600; }
+  .nh-key { background: var(--pale); padding: 0 4px; border-radius: 4px; }
+  .hol-src { margin-top: 16px; font-size: 15px; color: var(--muted-2); line-height: 1.5; }
+  .nh-nudge { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px 32px; padding: 24px 28px; border: 2.5px solid var(--ink); border-radius: 18px; background: var(--pale); }
+  .nh-nudge h2 { font-size: 30px; }
+  .nh-nudge .intro { margin-top: 8px; max-width: 40em; }
+  .sch-link { color: inherit; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
+  .sch-link:hover { text-decoration-color: var(--ink); }
+  .name-list { margin-top: 16px; font-weight: 600; line-height: 1.7; }
+  .sub { margin-top: 28px; font-size: 22px; }
+  @media (max-width: 760px) { .nh-main { font-size: 19px; } .nh-tbl td { white-space: normal; } .nh-tbl td, .nh-tbl th { padding-left: 6px; padding-right: 6px; } .nh-tbl td, .nh-tbl th { font-size: 15px; } .tbl-wrap { padding: 4px 12px; } .nh-nudge h2 { font-size: 26px; } }
+</style>

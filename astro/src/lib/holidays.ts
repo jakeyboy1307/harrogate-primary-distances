@@ -177,8 +177,8 @@ const iso = (d: Date) => d.toISOString().slice(0, 10);
 const step = (s: string, n: number) => { const d = at(s); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
 const weekday = (s: string) => at(s).getUTCDay();
 // the next and previous weekdays, for the holidays between terms
-const nextWeekday = (s: string) => { let d = step(s, 1); while ([0, 6].includes(weekday(d))) d = step(d, 1); return d; };
-const prevWeekday = (s: string) => { let d = step(s, -1); while ([0, 6].includes(weekday(d))) d = step(d, -1); return d; };
+export const nextWeekday = (s: string) => { let d = step(s, 1); while ([0, 6].includes(weekday(d))) d = step(d, 1); return d; };
+export const prevWeekday = (s: string) => { let d = step(s, -1); while ([0, 6].includes(weekday(d))) d = step(d, -1); return d; };
 
 // "Monday 7 September 2026"; without the year: "Monday 7 September"
 export function day(s: string, year = true) {
