@@ -323,3 +323,154 @@ but don't get clicked.** The searches are mostly about one holiday, nationally w
   Websites as parent) linked to the WebSite schema, shared with the about page (`lib/brand.ts`). Add the site's own
   social profiles to `SAME_AS` there as they're made.
 - No Google Business Profile: Google doesn't allow them for online-only businesses.
+
+## 12. Search Console, GA4 and keyword gaps: the next plan (16 December 2026)
+
+Pulled through treg today: Search Console (17 November to 14 December), GA4 (16 November to 15 December), UK search
+volumes from Google Ads data (DataForSEO, December 2025 to November 2026 average) and Serpstat, and live Google
+results for three searches. Cost about $0.12. The figures are in `seo/keywords-2026-12-16.csv`.
+
+### Where we are
+
+| Last 28 days | Clicks | Impressions | Click rate | Position |
+|---|---|---|---|---|
+| Whole site | 227 | 45,605 | 0.5% | about 9 |
+| Term date pages (16) | about 65 | about 31,000 | 0.2% | 8 to 10 |
+| Everything else | about 160 | about 14,600 | 1.1% | |
+
+* **Growth has stalled.** Impressions peaked at about 2,600 a day on 23 to 25 November and have drifted to 1,400 to
+  1,800. Clicks are flat at 5 to 16 a day. The last 14 days had 119 clicks against 108 in the 14 before.
+* **The 4 December holiday snippets didn't work.** Term date pages ran at 0.2% before and 0.2% after. The cause is not
+  the wording: people typing "easter holidays 2027" want one answer, and Google shows them a single council's page.
+* **GA4:** 271 organic sessions, 55% engaged, average 8.8 minutes. Holiday visitors view **1.0 pages** and leave:
+  nothing on those pages sends a parent of a 3 or 4 year old to the checker. **GA4 has no key events at all**, so
+  nothing tells us which pages lead to a postcode search, a saved plan or a report signup.
+* **Catchment searches work; "primary schools in X" doesn't.** "primary school catchment areas", "what primary schools
+  are in my catchment area", "leeds school catchment areas", "kirklees school catchment areas" all sit at 5 to 10. But
+  the plain listing searches sit at 30 to 80 almost everywhere, cities included: primary schools in harrogate (72),
+  harrogate primary schools (61), best primary schools in harrogate (53), leeds primary schools (40), primary schools
+  in york (77), bradford primary schools (56), schools in keighley (47).
+
+### What the keyword research found
+
+**1. Named holidays are the biggest searches we touch, by far.** UK monthly average, then the November peak:
+
+| Search | Monthly | November | Our position | Who ranks now |
+|---|---|---|---|---|
+| easter holidays 2027 | 40,500 | 90,500 | 8.2 | school PDF calendars, calendar sites, one Hampshire page |
+| february half term 2027 | 27,100 | 74,000 | about 8 | same kind of sites |
+| may half term 2027 | 18,100 | 27,100 | about 8 | same |
+
+We're on page 1 by accident, with a Leeds or Bradford page. The results above us are weak: no council, no gov.uk, two
+PDFs. A page built for each holiday, answering "when is it in Yorkshire" first, should go top 5 and win Yorkshire
+searchers' clicks, because Google already shows them local results.
+
+**2. Secondary schools: about 30,000 searches a month we have no page for.**
+
+| Search | Monthly |
+|---|---|
+| ripon grammar, allerton grange (Leeds) | 6,600 each |
+| harrogate grammar (2 December figures) | 6,600 |
+| st aidans harrogate | 2,400 |
+| secondary schools in leeds, high schools in leeds | 1,300 each |
+| secondary schools in sheffield, high schools in sheffield | 1,300 each |
+| secondary schools in bradford | 720 to 880 |
+| secondary schools in hull | 720 |
+| secondary schools in york, ermysteds | 480 each |
+| secondary schools in middlesbrough, in huddersfield | 390 each |
+| secondary schools in doncaster, barnsley, wakefield, harrogate, rotherham | 320, 210, 170, 170, 140 |
+
+The "secondary schools in Leeds" results are allschools.co.uk postcode lists, a Facebook answer and findmyschool. One
+rival with our model, schoolbound.uk ("Leeds secondary schools: catchments & admissions"), is at 5. Easy to beat with
+real allocation figures. Secondary offer day is **1 March 2027**, and applications open in September.
+
+**3. Smaller gaps worth a page each:**
+
+| Topic | Searches | Monthly |
+|---|---|---|
+| Nurseries | nurseries in leeds, york, harrogate | 590, 320, 320 (and £3 to £8 a click to advertisers) |
+| Private schools | private schools in leeds, york, sheffield, harrogate, yorkshire | 590, 590, 480, 390, 390 |
+| Starting school | reception class age | 1,000 |
+| Offer day | national offer day | 480 (1,900 in March) |
+| Moving school | changing schools, moving schools | 590, 390 |
+| Best lists | best primary schools in leeds, sheffield, york | 110, 110, 70 |
+| Catchment tools | what schools are in my catchment area, catchment area checker | 720, 590 (we're at 5 to 9) |
+
+**Not worth chasing:** "primary schools near me" (we get 102 impressions at 8.7 and no clicks: Google's map pack
+takes them), "school appeals" and other national how-to searches with no local angle.
+
+### Why "primary schools in Harrogate" ranks 60 to 70
+
+The live results (from Harrogate, today): Google's map pack of three schools, then locrating, Western Primary's own
+site, allschools, the NHS school codes list, Rossett Acre, St Joseph's, snobe ("Best Primary Schools in Harrogate"),
+Willow Tree, ISC. "People also ask" is all **"What are the top 10 primary schools in Harrogate?"** and the related
+searches are "top 10 / top 20 / list of primary schools in harrogate".
+
+Two things stand out. Searchers want a **ranked list of Harrogate town's schools**; our page is the whole district
+("from Knaresborough to Ripon", 67 schools) and leads with catchments. And the sites above us are national
+aggregators with years of links. The 10 December footer links need two to three more weeks to show; check on 5
+January before changing more. The same pattern (catchment wording, no "best" list, district not town) explains the
+other cities' 30 to 80 positions.
+
+### The plan
+
+**Before 15 January (Reception deadline). Me to build, you to approve.**
+
+1. **One page per named holiday:** `/easter-holidays-2027/`, `/february-half-term-2027/`, `/may-half-term-2027/`,
+   built from `lib/holidays.ts` like `/school-term-dates/`. Title "Easter holidays 2027: dates for every Yorkshire
+   council". First line answers it: "Most Yorkshire schools break up on [day] and go back on [day]", then the table
+   of 15 councils with the odd ones highlighted, the bank holidays, and a link to each council's page. Each council
+   page links up to them with the holiday's name as the link text. Later add October, Christmas and summer 2027.
+   *Aim:* term date click rate from 0.2% to 2%; 30 to 60 more clicks a day by February.
+2. **Give holiday visitors somewhere to go.** On every term date page, a box near the top: "Child starting school in
+   September 2027? Applications close 15 January. Check your catchment" with the postcode box. They are parents, and
+   today 100% of them leave after one page.
+3. **GA4 key events.** Send `postcode_search`, `school_view`, `plan_saved`, `report_signup` and `council_link` from
+   the code our own tracking already uses (`lib/track.ts`), and mark them as key events in GA4 (you, two minutes; I'll
+   give the clicks). Without these we can't tell which pages earn their keep.
+4. **Quick title fixes where we're on page 1 with no clicks:**
+   * Middlesbrough council page: shown 35 times at 4.8 to 7.1 for "middlesbrough school admissions" and "school
+     admissions middlesbrough", no clicks. Add "school admissions" and the 15 January deadline to its title.
+   * "carlton primary school selby": 83 impressions at 7.2, no clicks. Check the school page's title names Selby
+     (there are two Carlton Primaries).
+   * "roundhay primary school catchment area": Google still shows the Leeds page (10.6). Add a line on the Roundhay
+     town page and the Leeds page pointing to the Roundhay school page by its full name.
+5. **"Best and hardest to get into" block on the Harrogate, York and Sheffield pages first** (a test before rolling
+   out): a numbered list headed "Top primary schools in Harrogate: Ofsted and places", Harrogate town schools first,
+   answering the "top 10" question in its own words. Title to "Primary schools in Harrogate: best schools,
+   catchments and places". Compare these three with Leeds and Bradford (left alone) over four weeks.
+
+**January to March.**
+
+6. **Secondary schools, Leeds, Sheffield and Harrogate first**, live before 1 March offer day: a council page each
+   ("Secondary schools in Leeds: catchments, places and Ofsted"), then a page per school, starting with the big
+   searches (Harrogate Grammar, Ripon Grammar, Allerton Grange, St Aidan's). Ripon Grammar and Ermysted's need a
+   plain note on their entrance tests. The DfE applications and offers file we already read covers secondary schools
+   too; North Yorkshire publishes secondary allocations in the same files. All Yorkshire by September 2027, when Year
+   6 parents apply.
+7. **Offer day 2027 page:** primary (16 April) and secondary (1 March), each council's login, what a waiting list
+   is, and each council's appeal deadline. Live by mid February.
+8. **Nursery pages** from the Ofsted nursery list already built for outreach (1,493 settings): "Nurseries in
+   Harrogate: Ofsted ratings and places", one per town. Cheap to build, it gives nurseries a reason to link to us
+   (point 11), and nursery searches carry the highest ad prices we've seen.
+
+**Spring onwards.**
+
+9. **Private schools** per council from GIAS (independent schools are in the same register). About 2,400 searches a
+   month and schools that advertise.
+10. **Starting school guides:** "reception class age", summer born children, deferring a place, moving school mid
+    year. One page each, written from what Search Console shows people asking.
+11. **Links stay the limit on the head searches.** Everything in section 4 still applies. New hooks: the secondary
+    offer day story ("hardest Leeds secondary schools to get into") for 1 March, and the nursery pages.
+
+### How we'll know (check on 5 January, 2 February and 2 March)
+
+| Measure | Now | By 2 March |
+|---|---|---|
+| Search clicks a week | about 55 | 300 |
+| Term date pages' click rate | 0.2% | 2% |
+| Named holiday pages: position for "easter holidays 2027" | 8 (council page) | top 5 |
+| "primary schools in harrogate" | 72 | top 20 |
+| Pages per session from term date pages | 1.0 | 1.3 |
+| GA4 key events recorded | none | all five |
+| Secondary pages live | 0 | Leeds, Sheffield, Harrogate and their schools |
